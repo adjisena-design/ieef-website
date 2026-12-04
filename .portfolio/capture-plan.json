@@ -1,0 +1,720 @@
+{
+  "slug": "ieef",
+  "base": "http://localhost:4321/",
+  "mask": [
+    ".person .ph img",
+    ".profile .ph img",
+    "[data-private]"
+  ],
+  "hideCss": "",
+  "logins": {
+    "admin": {
+      "path": "/console/",
+      "steps": [
+        {
+          "waitFor": "#code"
+        },
+        {
+          "fill": [
+            "#code",
+            "IEEF-DEMO-2026"
+          ]
+        },
+        {
+          "click": "button[type=submit]"
+        },
+        {
+          "waitFor": "text=Publish to the website"
+        }
+      ]
+    }
+  },
+  "shots": [
+    {
+      "id": "hero",
+      "type": "video",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 2600,
+      "steps": [
+        {
+          "wait": 2000
+        },
+        {
+          "scroll": 760
+        },
+        {
+          "wait": 700
+        },
+        {
+          "scroll": 900
+        },
+        {
+          "wait": 700
+        },
+        {
+          "scroll": 900
+        },
+        {
+          "wait": 700
+        },
+        {
+          "scroll": 900
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "briefs",
+      "type": "video",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 900
+        },
+        {
+          "scroll": ".chip"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "button.chip[data-f=energy]"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "button.chip[data-f=social]"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "button.chip[data-f=economy]"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "scroll": 420
+        },
+        {
+          "wait": 1600
+        }
+      ]
+    },
+    {
+      "id": "pitch-deck",
+      "type": "video",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 3000,
+      "before": [
+        {
+          "scroll": "#deck-title"
+        },
+        {
+          "wait": 3500
+        }
+      ],
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "click": ".viewer .nav.next"
+        },
+        {
+          "wait": 2000
+        },
+        {
+          "click": ".viewer .nav.next"
+        },
+        {
+          "wait": 2400
+        }
+      ],
+      "seconds": 7
+    },
+    {
+      "id": "lang-switch",
+      "type": "video",
+      "path": "/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 2600,
+      "steps": [
+        {
+          "wait": 1600
+        },
+        {
+          "click": "a.lang"
+        },
+        {
+          "wait": 2600
+        },
+        {
+          "click": "a.lang"
+        },
+        {
+          "wait": 2400
+        }
+      ]
+    },
+    {
+      "id": "research",
+      "type": "video",
+      "path": "/research-publication/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 900
+        },
+        {
+          "scroll": "#q"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "type": [
+            "#q",
+            "carbon"
+          ]
+        },
+        {
+          "wait": 1600
+        },
+        {
+          "select": [
+            "#year",
+            "2025"
+          ]
+        },
+        {
+          "wait": 1600
+        },
+        {
+          "scroll": 500
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "contact",
+      "type": "video",
+      "path": "/contact-us/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 800
+        },
+        {
+          "scroll": "form.form"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "type": [
+            "form.form [name=name]",
+            "Demo Visitor",
+            70
+          ]
+        },
+        {
+          "type": [
+            "form.form [name=email]",
+            "demo@example.org",
+            60
+          ]
+        },
+        {
+          "type": [
+            "form.form [name=message]",
+            "Could we request the regional dashboard?",
+            45
+          ]
+        },
+        {
+          "click": "form.form .btn-send"
+        },
+        {
+          "waitFor": "form.form .done"
+        },
+        {
+          "wait": 1800
+        }
+      ]
+    },
+    {
+      "id": "dashboards",
+      "type": "video",
+      "path": "/dashboard/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1800,
+      "steps": [
+        {
+          "wait": 1500
+        },
+        {
+          "scroll": ".grid"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "hover": ".dcard >> nth=0"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "hover": ".dcard >> nth=1"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "scroll": 700
+        },
+        {
+          "wait": 500
+        },
+        {
+          "hover": ".dcard >> nth=3"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "id": "console-login",
+      "type": "video",
+      "path": "/console/",
+      "devices": [
+        "desktop",
+        "mobile"
+      ],
+      "settle": 1200,
+      "steps": [
+        {
+          "wait": 900
+        },
+        {
+          "type": [
+            "#code",
+            "IEEF-DEMO-2026",
+            90
+          ]
+        },
+        {
+          "wait": 300
+        },
+        {
+          "click": "button[type=submit]"
+        },
+        {
+          "waitFor": "text=Publish to the website"
+        },
+        {
+          "wait": 2200
+        }
+      ],
+      "seconds": 7
+    },
+    {
+      "id": "console-review",
+      "type": "video",
+      "login": "admin",
+      "path": "/console/",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 1000
+        },
+        {
+          "click": "button[data-view=review]"
+        },
+        {
+          "wait": 1400
+        },
+        {
+          "click": ".draft >> nth=0 >> summary"
+        },
+        {
+          "wait": 1700
+        },
+        {
+          "click": ".draft >> nth=0 >> text=Approve"
+        },
+        {
+          "wait": 1700
+        },
+        {
+          "click": "button[data-view=overview]"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "click": "text=Publish now"
+        },
+        {
+          "wait": 1400
+        },
+        {
+          "click": ".modal .btn.primary"
+        },
+        {
+          "wait": 2600
+        }
+      ]
+    },
+    {
+      "id": "console-review",
+      "type": "video",
+      "login": "admin",
+      "path": "/console/",
+      "devices": [
+        "mobile"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 900
+        },
+        {
+          "click": ".menu-btn"
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "button[data-view=review]"
+        },
+        {
+          "wait": 1400
+        },
+        {
+          "click": ".draft >> nth=0 >> text=Approve"
+        },
+        {
+          "wait": 1700
+        },
+        {
+          "click": ".menu-btn"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": "button[data-view=overview]"
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "click": "text=Publish now"
+        },
+        {
+          "wait": 1300
+        },
+        {
+          "click": ".modal .btn.primary"
+        },
+        {
+          "wait": 2600
+        }
+      ]
+    },
+    {
+      "id": "console-codes",
+      "type": "video",
+      "login": "admin",
+      "path": "/console/",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 900
+        },
+        {
+          "click": "button[data-view=codes]"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "type": [
+            ".new-code input >> nth=0",
+            "Rina Kusuma",
+            80
+          ]
+        },
+        {
+          "select": [
+            ".new-code select",
+            "contributor"
+          ]
+        },
+        {
+          "wait": 700
+        },
+        {
+          "type": [
+            ".new-code input >> nth=1",
+            "Policy team",
+            70
+          ]
+        },
+        {
+          "click": ".new-code button[type=submit]"
+        },
+        {
+          "waitFor": ".big-code"
+        },
+        {
+          "wait": 2600
+        }
+      ]
+    },
+    {
+      "id": "console-codes",
+      "type": "video",
+      "login": "admin",
+      "path": "/console/",
+      "devices": [
+        "mobile"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 900
+        },
+        {
+          "click": ".menu-btn"
+        },
+        {
+          "wait": 700
+        },
+        {
+          "click": "button[data-view=codes]"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "type": [
+            ".new-code input >> nth=0",
+            "Rina Kusuma",
+            80
+          ]
+        },
+        {
+          "select": [
+            ".new-code select",
+            "contributor"
+          ]
+        },
+        {
+          "wait": 600
+        },
+        {
+          "click": ".new-code button[type=submit]"
+        },
+        {
+          "waitFor": ".big-code"
+        },
+        {
+          "wait": 2600
+        }
+      ]
+    },
+    {
+      "id": "console-brief",
+      "type": "video",
+      "login": "admin",
+      "path": "/console/",
+      "devices": [
+        "desktop"
+      ],
+      "settle": 1500,
+      "steps": [
+        {
+          "wait": 800
+        },
+        {
+          "click": "button[data-view=publications]"
+        },
+        {
+          "wait": 1400
+        },
+        {
+          "click": ".row >> text=When Growth Is Not Enough"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "hover": "#f-cover_scene"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "select": [
+            "#f-cover_scene",
+            "grid"
+          ]
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "click": ".drawer-foot .btn.primary"
+        },
+        {
+          "wait": 2400
+        }
+      ]
+    },
+    {
+      "id": "post-school",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop"
+      ],
+      "device": "none",
+      "selector": "a.cv[aria-label*='Mapping the Evidence'] .cover",
+      "steps": [
+        {
+          "scroll": "a.cv[aria-label*='Mapping the Evidence'] .cover"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "post-city",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop"
+      ],
+      "device": "none",
+      "selector": "a.cv[aria-label*='When Growth Is Not Enough'] .cover",
+      "steps": [
+        {
+          "scroll": "a.cv[aria-label*='When Growth Is Not Enough'] .cover"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "post-port",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop"
+      ],
+      "device": "none",
+      "selector": "a.cv[aria-label*='Strategic Exports'] .cover",
+      "steps": [
+        {
+          "scroll": "a.cv[aria-label*='Strategic Exports'] .cover"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "post-grid",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop"
+      ],
+      "device": "none",
+      "selector": "a.cv[aria-label*='8%'] .cover",
+      "steps": [
+        {
+          "scroll": "a.cv[aria-label*='8%'] .cover"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "post-ev-city",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop"
+      ],
+      "device": "none",
+      "selector": "a.cv[aria-label*='Electric vehicle adoption in Indonesia'] .cover",
+      "steps": [
+        {
+          "scroll": "a.cv[aria-label*='Electric vehicle adoption in Indonesia'] .cover"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "id": "post-hydro-village",
+      "path": "/policy-brief/",
+      "devices": [
+        "desktop"
+      ],
+      "device": "none",
+      "selector": "a.cv[aria-label*='Induction'] .cover",
+      "steps": [
+        {
+          "scroll": "a.cv[aria-label*='Induction'] .cover"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    }
+  ]
+}
