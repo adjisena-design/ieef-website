@@ -37,7 +37,7 @@ const year = new Date().getFullYear();
         </ul>
       </div>
     </div>
-    <div class="base"><span>© {year} IEEF. {t(lang, 'footer.rights')}</span><span>{t(lang, 'site.full')}</span></div>
+    <div class="base"><span>© {year} IEEF. {t(lang, 'footer.rights')}<span class="sep" aria-hidden="true">·</span><a class="console" href="/console">Console</a></span><span>{t(lang, 'site.full')}</span></div>
   </div>
 </footer>
 
@@ -52,6 +52,8 @@ const year = new Date().getFullYear();
   a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
   .social { display: flex; gap: 16px; }
   .base { display: flex; justify-content: space-between; gap: 16px; margin-top: 60px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .8rem; color: #8aa0b3; }
+  .sep { margin: 0 10px; opacity: .6; }
+  .console { color: #9fb3c4; }
   @media (max-width: 860px) {
     .cols { grid-template-columns: 1fr 1fr; gap: 28px; }
     .brand { grid-column: 1 / -1; }
