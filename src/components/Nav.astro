@@ -8,10 +8,14 @@ const alt = alternate(Astro.url);
 const here = lang === 'id' ? Astro.url.pathname.replace(/^\/id/, '') || '/' : Astro.url.pathname;
 // articles and profiles light up their parent section
 const SECTION: Record<string, string[]> = { '/news-and-article': ['/news/'], '/about-us': ['/team/'] };
+const SEARCH = Object.fromEntries((['suggested', 'result', 'results', 'none', 'k.page', 'k.news', 'k.brief', 'k.research', 'k.person', 'k.career', 'k.dashboard'] as const)
+  .map((k) => [k, t(lang, `search.${k}`)]));
 const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) || (SECTION[p] ?? []).some((s) => here.startsWith(s)));
 ---
+<div class="nav-space">
+<header class="navbar">
 <a class="skip" href="#main">{t(lang, 'nav.skip')}</a>
-<header class="navbar wrap">
+<div class="wrap nav-in">
   <nav class="bar glass" aria-label="Main">
     <a class="logo" href={href(lang, '/')} aria-label="IEEF home">
       <img src={logo.src} width={Math.round((logo.width / logo.height) * 40)} height="40" alt="IEEF — Institute for Energy, Economics, and Finance" />
@@ -20,15 +24,23 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
     <ul class="links">
       {NAV.map((item) => (
         <li class:list={[{ on: isActive(item.path) || item.children?.some((c) => isActive(c.path)) }, { has: item.children }]}>
-          <a href={href(lang, item.path)}>{t(lang, item.key)}{item.children && <Icon name="chevron" size={14} />}</a>
+          <a href={href(lang, item.path)}>{t(lang, item.key)}{item.children && <span class="chev" aria-hidden="true"><Icon name="chevron" size={14} /></span>}</a>
           {item.children && (
-            <ul class="sub glass">
+            <ul class="sub">
               {item.children.map((c) => <li><a href={href(lang, c.path)}>{t(lang, c.key)}</a></li>)}
             </ul>
           )}
         </li>
       ))}
     </ul>
+
+    <div class="srch" data-lang={lang} data-i18n={JSON.stringify(SEARCH)}>
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input type="search" placeholder={t(lang, 'search.placeholder')} aria-label={t(lang, 'search.placeholder')} role="combobox"
+        aria-expanded="false" aria-controls="nav-search-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" enterkeyhint="go" />
+      <kbd aria-hidden="true">/</kbd>
+      <div class="sr-pop" id="nav-search-list" role="listbox" aria-label={t(lang, 'search.label')}></div>
+    </div>
 
     <a class:list={['lang', `is-${lang}`]} href={alt.path} hreflang={alt.lang} title={t(lang, 'lang.switch')} aria-label={t(lang, 'lang.switch')}>
       <i class="knob" aria-hidden="true"></i>
@@ -51,7 +63,13 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
       <li><a class="drawer-cta" href={href(lang, '/contact-us')}>{t(lang, 'nav.contact')}</a></li>
     </ul>
   </div>
+</div>
 </header>
+</div>
+<script is:inline>
+  // Lift the bar out of the hero before first paint so it can stay pinned over every section.
+  (function () { var s = document.currentScript, h = s && s.previousElementSibling, n = h && h.querySelector('.navbar'); if (n) document.body.prepend(n); })();
+</script>
 
 <script>
   // Mobile menu: animated open/close, closes on outside tap, Escape or choosing a link.
@@ -85,24 +103,184 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
     try { sessionStorage.setItem('ieef-lang-switch', '1'); } catch { /* storage unavailable */ }
     window.setTimeout(() => { window.location.href = langLink.href; }, 230);
   });
+
+  // Condense (motion bank 03): one number, k, follows the scroll from 0 to 1 over the first 140px and the
+  // CSS does the rest. --shrink is how far the bar may narrow before its contents would crowd.
+  const navbar = document.querySelector<HTMLElement>('.navbar');
+  const bar = navbar?.querySelector<HTMLElement>('.bar');
+  if (navbar && bar) {
+    let raf = 0;
+    const update = () => { raf = 0; navbar.style.setProperty('--k', Math.min(1, Math.max(0, window.scrollY) / 140).toFixed(3)); };
+    const measure = () => {
+      const full = bar.parentElement!.clientWidth;
+      const cs = getComputedStyle(bar);
+      const kids = Array.from(bar.children).filter((c) => getComputedStyle(c).display !== 'none') as HTMLElement[];
+      const gap = parseFloat(cs.columnGap) || 0;
+      const need = kids.reduce((w, c) => w + c.getBoundingClientRect().width, 0) + gap * (kids.length - 1) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const cap = full < 700 ? 20 : 200;
+      navbar.style.setProperty('--shrink', `${Math.round(Math.min(cap, Math.max(0, full - need - 48)))}px`);
+    };
+    window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(measure);
+    measure(); update();
+  }
+
+  // Search (motion bank 06): the field takes the room it needs, the links step aside, results filter as you type.
+  type Entry = { k: string; t: { en: string; id: string }; p?: string; u?: string; q?: string; d?: string };
+  const box = document.querySelector<HTMLElement>('.srch');
+  if (box && bar) {
+    const input = box.querySelector('input')!;
+    const list = box.querySelector<HTMLElement>('.sr-pop')!;
+    const lang = (box.dataset.lang === 'id' ? 'id' : 'en') as 'en' | 'id';
+    const L: Record<string, string> = JSON.parse(box.dataset.i18n || '{}');
+    let data: Entry[] | null = null, loading: Promise<void> | null = null, shown: Entry[] = [], hot = 0, isOpen = false;
+    const load = () => loading ??= fetch('/search.json').then((r) => r.json()).then((d: Entry[]) => { data = d; if (isOpen) render(); }).catch(() => { data = []; });
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const link = (e: Entry) => e.u ?? (lang === 'id' ? (e.p === '/' ? '/id' : `/id${e.p}`) : e.p!);
+    const rank = (e: Entry, q: string) => {
+      const a = fold(e.t[lang]), b = fold(e.t[lang === 'en' ? 'id' : 'en']);
+      if (a.startsWith(q)) return 0;
+      if (a.split(/[\s\-–—:,()]+/).some((w) => w.startsWith(q))) return 1;
+      if (a.includes(q) || b.includes(q)) return 2;
+      if (fold(e.q ?? '').includes(q)) return 3;
+      return -1;
+    };
+    const ORDER = ['page', 'person', 'dashboard', 'career', 'brief', 'research', 'news'];
+    const suggest = () => {
+      const d = data ?? [];
+      const news = d.filter((e) => e.k === 'news').slice(0, 3);
+      const pages = ['/policy-brief', '/research-publication', '/dashboard'].map((p) => d.find((e) => e.k === 'page' && e.p === p)).filter(Boolean) as Entry[];
+      return [...news, ...pages];
+    };
+    const render = () => {
+      const raw = input.value.trim(), q = fold(raw);
+      if (!data) { list.innerHTML = ''; return; }
+      shown = q
+        ? data.map((e) => [e, rank(e, q)] as const).filter(([, r]) => r >= 0)
+            .sort((x, y) => x[1] - y[1] || ORDER.indexOf(x[0].k) - ORDER.indexOf(y[0].k) || (y[0].d ?? '').localeCompare(x[0].d ?? '')).slice(0, 8).map(([e]) => e)
+        : suggest();
+      hot = Math.min(hot, Math.max(0, shown.length - 1));
+      const head = q ? `${shown.length} ${shown.length === 1 ? L.result : L.results}` : L.suggested;
+      list.innerHTML = shown.length
+        ? `<div class="sr-h">${esc(head)}</div>` + shown.map((e, i) => {
+            const title = e.t[lang], at = q ? fold(title).indexOf(q) : -1;
+            const name = at < 0 ? esc(title) : esc(title.slice(0, at)) + '<mark>' + esc(title.slice(at, at + raw.length)) + '</mark>' + esc(title.slice(at + raw.length));
+            const ext = e.u ? ' target="_blank" rel="noopener"' : '';
+            return `<a class="sr-item${i === hot ? ' hot' : ''}" role="option" id="sr-o${i}" aria-selected="${i === hot}" href="${esc(link(e))}"${ext} tabindex="-1"><span class="sr-t">${name}</span><span class="sr-k">${esc(L['k.' + e.k] ?? '')}</span></a>`;
+          }).join('')
+        : `<div class="sr-empty">${esc(L.none)} “${esc(raw)}”.</div>`;
+      input.setAttribute('aria-activedescendant', shown.length ? `sr-o${hot}` : '');
+      list.querySelector('.hot')?.scrollIntoView({ block: 'nearest' });
+    };
+    const open = (o: boolean) => {
+      isOpen = o;
+      bar.classList.toggle('searching', o);
+      list.toggleAttribute('data-open', o);
+      input.setAttribute('aria-expanded', String(o));
+      if (o) { load(); render(); }
+    };
+    const go = (e: Entry) => { const url = link(e); if (e.u) window.open(url, '_blank', 'noopener'); else window.location.href = url; };
+    input.addEventListener('focus', () => open(true));
+    input.addEventListener('input', () => { hot = 0; render(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); hot = (hot + 1) % Math.max(1, shown.length); render(); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); hot = (hot - 1 + shown.length) % Math.max(1, shown.length); render(); }
+      if (e.key === 'Enter' && shown[hot]) { e.preventDefault(); go(shown[hot]); }
+      if (e.key === 'Escape') { input.value = ''; input.blur(); }
+    });
+    list.addEventListener('pointermove', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('.sr-item'); if (!a) return;
+      const k = +a.id.slice(4); if (k === hot) return;
+      hot = k; list.querySelectorAll('.sr-item').forEach((x, j) => { x.classList.toggle('hot', j === k); x.setAttribute('aria-selected', String(j === k)); });
+    });
+    list.addEventListener('pointerdown', (e) => e.preventDefault()); // keep focus in the field while choosing
+    input.addEventListener('blur', () => open(false));
+    document.addEventListener('keydown', (e) => {
+      const el = document.activeElement as HTMLElement | null;
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || (el && (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable))) return;
+      e.preventDefault(); input.focus();
+    });
+    box.addEventListener('pointerenter', load, { once: true }); // warm the index before the click
+  }
 </script>
 
 <style>
+  /* The spacer keeps the bar's room in the hero; the bar itself is lifted to <body> and pinned. */
+  .nav-space { height: 86px; }
+  .navbar { --k: 0; position: fixed; top: 0; left: 0; right: 0; z-index: 80; pointer-events: none;
+    padding-top: calc(18px - var(--k) * 8px); view-transition-name: navbar; }
+  .nav-in { position: relative; }
+  .navbar .bar, .navbar .drawer, .skip { pointer-events: auto; }
+  :global(html) { scroll-padding-top: 96px; }
+
   .skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px; }
   .skip:focus { left: 16px; }
-  .navbar { position: relative; z-index: 50; padding-top: 18px; view-transition-name: navbar; }
-  .bar { display: flex; align-items: center; gap: 26px; height: 68px; padding: 0 14px 0 22px; border-radius: var(--r-md); }
-  .logo :global(img) { height: 40px; width: auto; }
-  .links { display: flex; gap: 24px; list-style: none; margin-left: auto; font-size: .9rem; font-weight: 550; color: #1d3550; }
-  .links > li { position: relative; }
-  .links > li > a { display: inline-flex; align-items: center; gap: 4px; padding: 8px 0; }
+
+  /* At the top the bar is light glass with no edge; as you scroll it draws in, shortens,
+     turns to a pill, firms up and lifts. Nothing snaps: stopping halfway leaves it halfway. */
+  .bar { display: flex; align-items: center; gap: 22px; margin: 0 auto;
+    height: calc(68px - var(--k) * 10px); max-width: calc(100% - var(--k) * var(--shrink, 0px));
+    padding: 0 calc(14px - var(--k) * 4px) 0 calc(22px - var(--k) * 6px);
+    border-radius: calc(var(--r-md) + var(--k) * 9px);
+    background: rgba(251, 248, 240, calc(.42 + var(--k) * .5));
+    border-color: rgba(255, 255, 255, calc(.25 + var(--k) * .45));
+    box-shadow: 0 calc(var(--k) * 18px) 40px -22px rgba(10, 30, 40, calc(var(--k) * .5)); }
+  .logo { flex: none; }
+  .logo :global(img) { height: calc(40px - var(--k) * 6px); width: auto; }
+
+  .links { display: flex; align-self: stretch; gap: 22px; list-style: none; margin-left: auto; font-size: .9rem; font-weight: 550; color: #1d3550;
+    max-width: 760px; transition: max-width .55s cubic-bezier(.16, 1, .3, 1), opacity .3s; }
+  .links > li { position: relative; display: flex; align-items: center; }
+  .links > li > a { display: inline-flex; align-items: center; gap: 5px; padding: 8px 0; white-space: nowrap; }
   .links > li.on > a { color: var(--navy); font-weight: 750; }
-  .sub { position: absolute; top: 100%; left: -16px; min-width: 220px; list-style: none; padding: 8px; border-radius: 16px;
-    opacity: 0; visibility: hidden; transform: translateY(4px); transition: .15s ease; }
-  .sub a { display: block; padding: 10px 12px; border-radius: 10px; }
-  .sub a:hover { background: rgba(8, 56, 104, .06); }
-  .has:hover .sub, .has:focus-within .sub { opacity: 1; visibility: visible; transform: none; }
-  .lang { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: var(--r-pill); background: rgba(8, 56, 104, .08); font-size: .75rem; font-weight: 700; }
+  .chev { display: inline-grid; transition: transform .35s cubic-bezier(.3, .8, .3, 1); }
+  .has:hover .chev, .has:focus-within .chev { transform: rotate(-180deg); }
+
+  /* Publication dropdown: opens a clear gap below the bar, text lines up with the trigger,
+     and an invisible bridge keeps it open while the pointer crosses the gap. */
+  .sub { position: absolute; top: calc(100% + 10px); left: -22px; min-width: 248px; list-style: none; padding: 8px; border-radius: 18px;
+    background: #fbf8f0; border: 1px solid rgba(19, 40, 63, .08);
+    box-shadow: 0 22px 44px -22px rgba(10, 30, 40, .45), 0 2px 6px -2px rgba(10, 30, 40, .08);
+    opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: 40px 0;
+    transition: opacity .18s ease, transform .3s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .18s; }
+  .sub::before { content: ''; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+  .sub a { display: block; padding: 11px 14px; border-radius: 11px; font-size: .9rem; font-weight: 550; color: #1d3550; white-space: nowrap; transition: background-color .15s, color .15s; }
+  .sub a:hover, .sub a:focus-visible { background: rgba(8, 56, 104, .07); color: var(--navy); }
+  .has:hover .sub, .has:focus-within .sub { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+  /* Search: a compact "/ search" pill that grows into the room the links give up. */
+  .srch { position: relative; flex: 0 1 168px; min-width: 0; transition: flex-basis .55s cubic-bezier(.16, 1, .3, 1); }
+  .srch > svg { position: absolute; left: 13px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: #4b6075; pointer-events: none; }
+  .srch input { width: 100%; height: calc(42px - var(--k) * 4px); padding: 0 38px 0 37px; border-radius: var(--r-pill);
+    border: 1px solid rgba(8, 56, 104, .12); background: rgba(8, 56, 104, .06); color: var(--navy); font: inherit; font-size: .88rem; font-weight: 550;
+    outline: 0; transition: background-color .2s, border-color .2s, box-shadow .2s; -webkit-appearance: none; appearance: none; }
+  .srch input::placeholder { color: #4b6075; opacity: 1; }
+  .srch input::-webkit-search-cancel-button { display: none; }
+  .srch input:hover { background: rgba(8, 56, 104, .09); }
+  .srch input:focus { background: #fff; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(8, 56, 104, .12); }
+  .srch kbd { position: absolute; right: 9px; top: 50%; margin-top: -11px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px;
+    border-radius: 6px; border: 1px solid rgba(8, 56, 104, .18); background: rgba(255, 255, 255, .7); color: #4b6075; font: 600 .75rem/1 var(--font); pointer-events: none; transition: opacity .2s; }
+  .bar.searching .srch kbd { opacity: 0; }
+  .bar.searching .links { max-width: 0; opacity: 0; overflow: hidden; }
+  .bar.searching .srch { flex-basis: 100%; }
+
+  .sr-pop { position: absolute; top: calc(100% + 12px); left: 0; right: 0; min-width: 300px; max-height: min(380px, 70vh); overflow-y: auto; padding: 6px;
+    border-radius: 18px; background: #fbf8f0; border: 1px solid rgba(19, 40, 63, .08);
+    box-shadow: 0 22px 44px -22px rgba(10, 30, 40, .45), 0 2px 6px -2px rgba(10, 30, 40, .08);
+    opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: 50% 0;
+    transition: opacity .18s ease, transform .3s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .18s; }
+  .sr-pop[data-open]:not(:empty) { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+  .sr-pop :global(.sr-h) { padding: 8px 10px 4px; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--teal-ink); }
+  .sr-pop :global(.sr-item) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border-radius: 11px; color: #1d3550; font-size: .9rem; font-weight: 550; }
+  .sr-pop :global(.sr-item.hot) { background: rgba(8, 56, 104, .07); color: var(--navy); }
+  .sr-pop :global(.sr-t) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sr-pop :global(.sr-k) { flex: none; font-size: .75rem; font-weight: 600; color: var(--muted); }
+  .sr-pop :global(mark) { background: none; color: inherit; font-weight: 800; }
+  .sr-pop :global(.sr-empty) { padding: 18px 12px; text-align: center; color: var(--muted); font-size: .88rem; }
+
+  .lang { flex: none; position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: var(--r-pill); background: rgba(8, 56, 104, .08); font-size: .75rem; font-weight: 700; }
   .lang span { position: relative; z-index: 1; padding: 6px 11px; text-align: center; border-radius: var(--r-pill); color: var(--navy); transition: color .25s ease; }
   .lang span.on { color: #fff; }
   .knob { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: var(--r-pill); background: var(--navy);
@@ -112,8 +290,9 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
   .lang.flip.is-id .knob { transform: none; }
   .lang.flip span.on { color: var(--navy); }
   .lang.flip span:not(.on) { color: #fff; }
-  .cta { display: inline-flex; align-items: center; height: 44px; padding: 0 22px; border-radius: var(--r-pill); background: var(--warm); color: var(--navy-deep); font-weight: 700; font-size: .94rem; }
-  .burger { display: none; width: 42px; height: 42px; border-radius: 12px; place-items: center; background: rgba(251, 248, 240, .7); color: var(--navy); }
+  .cta { flex: none; display: inline-flex; align-items: center; height: calc(44px - var(--k) * 6px); padding: 0 calc(22px - var(--k) * 4px); border-radius: var(--r-pill);
+    background: var(--warm); color: var(--navy-deep); font-weight: 700; font-size: .94rem; white-space: nowrap; }
+  .burger { display: none; flex: none; width: 42px; height: 42px; border-radius: 12px; place-items: center; background: rgba(251, 248, 240, .7); color: var(--navy); }
   .lines { position: relative; width: 20px; height: 14px; }
   .lines i { position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px; background: currentColor; transition: transform .3s cubic-bezier(.3, .8, .3, 1), opacity .2s ease; }
   .lines i:nth-child(1) { top: 0; } .lines i:nth-child(2) { top: 6px; } .lines i:nth-child(3) { top: 12px; }
@@ -121,7 +300,7 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
   .burger[aria-expanded='true'] .lines i:nth-child(2) { opacity: 0; transform: scaleX(.3); }
   .burger[aria-expanded='true'] .lines i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
   .drawer { position: absolute; z-index: 60; left: var(--gutter); right: var(--gutter); top: calc(100% + 10px); border-radius: var(--r-md); padding: 10px;
-    background: rgba(251, 248, 240, .96); box-shadow: 0 30px 60px -24px rgba(8, 30, 50, .45);
+    background: #fbf8f0; box-shadow: 0 30px 60px -24px rgba(8, 30, 50, .45);
     opacity: 0; transform: translateY(-10px) scale(.98); transform-origin: top right; transition: opacity .25s ease, transform .32s cubic-bezier(.3, .8, .3, 1); }
   .drawer.open { opacity: 1; transform: none; }
   .drawer li { opacity: 0; transform: translateY(-4px); transition: opacity .25s ease, transform .3s ease; }
@@ -130,21 +309,38 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
   .drawer.open li:nth-child(4) { transition-delay: .09s; } .drawer.open li:nth-child(5) { transition-delay: .12s; }
   .drawer.open li:nth-child(6) { transition-delay: .15s; } .drawer.open li:nth-child(7) { transition-delay: .18s; }
   .drawer.open li:nth-child(n+8) { transition-delay: .21s; }
-  @media (prefers-reduced-motion: reduce) { .drawer, .drawer li, .knob, .lines i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .drawer, .drawer li, .knob, .lines i, .chev, .sub, .sr-pop, .srch, .links { transition: none; } }
   .drawer ul { list-style: none; }
   .drawer a { display: block; padding: 12px 14px; border-radius: 12px; font-weight: 600; color: var(--navy); }
   .drawer .on a { background: rgba(8, 56, 104, .07); }
   .drawer .child a { padding-left: 30px; font-weight: 500; }
   .drawer .drawer-cta { margin-top: 6px; background: var(--warm); color: var(--navy-deep); text-align: center; border-radius: var(--r-pill); }
 
+  @media (max-width: 1240px) {
+    .bar { gap: 18px; }
+    .links { gap: 18px; font-size: .86rem; }
+    .srch { flex-basis: 46px; }
+    .srch input { padding-right: 0; }
+    .srch input::placeholder { color: transparent; }
+    .srch kbd { display: none; }
+    .bar.searching .srch input::placeholder { color: #4b6075; }
+  }
   @media (max-width: 1080px) {
     .links, .cta { display: none; }
-    .lang { margin-left: auto; }
+    .srch { margin-left: auto; flex-basis: 42px; }
+    .bar.searching .lang, .bar.searching .burger { display: none; }
     .burger { display: grid; }
   }
   @media (max-width: 640px) {
-    .navbar { padding-top: 10px; }
-    .bar { height: 58px; border-radius: 18px; padding: 0 8px 0 14px; gap: 12px; }
-    .logo :global(img) { height: 32px; }
+    .nav-space { height: 68px; }
+    .navbar { padding-top: calc(10px - var(--k) * 4px); }
+    .bar { height: calc(58px - var(--k) * 6px); border-radius: calc(18px + var(--k) * 8px); gap: 10px;
+      padding: 0 calc(8px - var(--k) * 2px) 0 calc(14px - var(--k) * 2px); }
+    .logo :global(img) { height: calc(32px - var(--k) * 3px); }
+    .srch { flex-basis: 40px; }
+    .srch input { height: 40px; }
+    .burger { width: 40px; height: 40px; }
+    .bar.searching .logo { display: none; }
+    .sr-pop { min-width: 0; }
   }
 </style>
