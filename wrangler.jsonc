@@ -20,5 +20,13 @@
   "keep_vars": true,
   // ping Supabase every 3 days so the free project never pauses
   "triggers": { "crons": ["17 3 */3 * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // email alerts for new contact-form messages (worker/notify.js); recipients must be verified
+  // destination addresses in IEEF's Cloudflare Email Routing
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_destination_addresses": ["khairilinsanbintang@gmail.com", "ihdafarhatunnisak@gmail.com"]
+    }
+  ]
 }

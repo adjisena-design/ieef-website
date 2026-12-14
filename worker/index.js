@@ -1,5 +1,6 @@
 // Cloudflare Worker in front of the static site (dist/).
 import { REDIRECTS } from './redirects.js';
+import { NOTIFY_PATH, handleNotify } from './notify.js';
 // Team preview: if the PREVIEW_PASSWORD variable is set in Cloudflare, visitors must enter it.
 // At public launch, delete PREVIEW_PASSWORD in Cloudflare (Settings -> Variables and Secrets).
 export default {
@@ -12,6 +13,8 @@ export default {
   },
 
   async fetch(request, env) {
+    // email alert for new contact-form messages (called by Supabase; protected by its own secret)
+    if (new URL(request.url).pathname === NOTIFY_PATH) return handleNotify(request, env);
     const password = env.PREVIEW_PASSWORD;
     if (password && !isAuthorised(request, password)) {
       return new Response('IEEF website preview - team access only.', {
