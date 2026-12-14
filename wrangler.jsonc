@@ -26,7 +26,7 @@
   "send_email": [
     {
       "name": "EMAIL",
-      "allowed_destination_addresses": ["khairilinsanbintang@gmail.com", "ihdafarhatunnisak@gmail.com"]
+      "allowed_destination_addresses": ["khairilinsanbintang@gmail.com", "ihdafarhatunnisak@gmail.com", "ganeshaeconomics+ieefalerts@gmail.com"]
     }
   ]
 }

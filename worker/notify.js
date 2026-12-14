@@ -6,8 +6,9 @@
 export const NOTIFY_PATH = '/api/notify/contact-message';
 
 // Each address must be a verified destination in IEEF's Cloudflare Email Routing.
+// The IEEF inbox uses the +ieefalerts alias: Cloudflare refused the plain account-owner address.
 // One email per address, so a recipient who has not verified yet doesn't block the others.
-const RECIPIENTS = ['ganeshaeconomics@gmail.com', 'khairilinsanbintang@gmail.com', 'ihdafarhatunnisak@gmail.com'];
+const RECIPIENTS = ['ganeshaeconomics+ieefalerts@gmail.com', 'khairilinsanbintang@gmail.com', 'ihdafarhatunnisak@gmail.com'];
 // notify.ieef.or.id is an Email Routing subdomain; the root ieef.or.id mail stays on Hostinger.
 const FROM = { email: 'alerts@notify.ieef.or.id', name: 'IEEF Website' };
 const CONSOLE_URL = 'https://ieef.or.id/console/';
