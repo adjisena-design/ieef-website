@@ -137,6 +137,7 @@ function faceDetector() {
 /** Largest face in the photo, or null (then the person is fitted by hand). */
 async function findFace(photo: HTMLCanvasElement): Promise<Box | null> {
   try {
+    if (!document.createElement('canvas').getContext('webgl2')) return null;   // the detector needs it, and shows a browser alert without it
     const fd = await faceDetector();
     let found: any[] = [];
     fd.onResults((r: any) => { found = r.detections; });
@@ -153,7 +154,7 @@ function bounds(c: HTMLCanvasElement) {
   for (let y = 0; y < c.height; y += 4) for (let x = 0; x < c.width; x += 4) if (d[(y * c.width + x) * 4 + 3] > 160) {
     if (y < top) top = y; if (x < l) l = x; if (x > r) r = x;
   }
-  return { top, cx: (l + r) / 2 };
+  return { top, cx: (l + r) / 2, width: Math.max(1, r - l) };
 }
 
 export function openPortraitEditor(opt: PortraitOptions) {
@@ -251,7 +252,7 @@ export function openPortraitEditor(opt: PortraitOptions) {
   }
   function autoFit() {
     if (face) { s = FACE.size / face.size; ox = FACE.x - face.x * s; oy = FACE.y - face.y * s; }
-    else { const b = bounds(person!); s = W / person!.width; ox = FACE.x - b.cx * s; oy = HEAD.top - b.top * s; }
+    else { const b = bounds(person!); s = Math.max(W * 0.9 / b.width, (H - HEAD.top) / Math.max(1, person!.height - b.top)); ox = FACE.x - b.cx * s; oy = HEAD.top - b.top * s; }
     base = s; syncRange(); draw();
   }
   range.oninput = () => zoomTo(base * 2 ** (Number(range.value) / 100));
