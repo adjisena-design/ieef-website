@@ -1,6 +1,7 @@
 // Cloudflare Worker in front of the static site (dist/).
 import { REDIRECTS } from './redirects.js';
 import { NOTIFY_PATH, handleNotify } from './notify.js';
+import { PORTRAIT_PATH, handlePortrait } from './portrait.js';
 // Team preview: if the PREVIEW_PASSWORD variable is set in Cloudflare, visitors must enter it.
 // At public launch, delete PREVIEW_PASSWORD in Cloudflare (Settings -> Variables and Secrets).
 export default {
@@ -22,6 +23,8 @@ export default {
         headers: { 'WWW-Authenticate': 'Basic realm="IEEF preview", charset="UTF-8"', 'Cache-Control': 'no-store' },
       });
     }
+    // background removal for team portraits (console staff only)
+    if (new URL(request.url).pathname === PORTRAIT_PATH) return handlePortrait(request, env);
     // permanent redirects from the old site's addresses (also /id/ versions), ignoring case and trailing slash
     const url = new URL(request.url);
     const isId = url.pathname === '/id' || url.pathname.startsWith('/id/');

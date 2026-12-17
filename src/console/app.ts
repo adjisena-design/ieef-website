@@ -417,12 +417,31 @@ function fieldInput(f: Field, row: Row, onChange: () => void): HTMLElement {
 
 function uploadControl(f: Field, row: Row, set: (v: any) => void) {
   const wrap = h('div', { class: 'upload' });
+  const send = async (fl: Blob, name: string) => {
+    const ext = (name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const base = slugify(name.replace(/\.[^.]+$/, '')) || 'file';
+    const path = `${f.folder ?? 'misc'}/${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 7)}-${base}.${ext}`;
+    const { error } = await sb.storage.from('media').upload(path, fl, { contentType: fl.type, upsert: false });
+    if (error) { toast('Upload failed: ' + error.message, 'err'); return false; }
+    set(path); draw(); toast('Uploaded. Remember to save.', 'info');
+    return true;
+  };
+  // team photos: background, head size and position are set in the portrait editor, then uploaded as one JPG
+  const editPortrait = async (source: Blob, name: string) => {
+    const { openPortraitEditor } = await import('./portrait');
+    openPortraitEditor({
+      source,
+      token: async () => (await sb.auth.getSession()).data.session?.access_token ?? null,
+      teammates: Object.keys(THUMBS).filter((k) => k.includes('/people/') && k !== row[f.key]).slice(0, 2).map((k) => THUMBS[k]),
+      save: (photo) => send(photo, name.replace(/\.[^.]+$/, '') + '.jpg'),
+    });
+  };
   const draw = () => {
     clear(wrap);
     const v = row[f.key] as string | null;
     const url = mediaUrl(v);
     if (f.type === 'image') {
-      wrap.append(h('div', { class: 'preview' }, url ? h('img', { src: url, alt: '' }) : v ? h('span', { class: 'muted small' }, 'Image from the original site') : h('span', { class: 'muted small' }, 'No image')));
+      wrap.append(h('div', { class: f.portrait ? 'preview portrait' : 'preview' }, url ? h('img', { src: url, alt: '' }) : v ? h('span', { class: 'muted small' }, 'Image from the original site') : h('span', { class: 'muted small' }, 'No image')));
     } else {
       if (f.uploadOnly) wrap.append(h('p', { class: 'small' }, v ? (v.split('/').pop() ?? v) : h('span', { class: 'muted' }, 'No file yet')));
       else wrap.append(h('input', { type: 'url', value: v ?? '', placeholder: 'https://drive.google.com/...', onInput: (e: any) => { row[f.key] = e.target.value || null; } }));
@@ -436,17 +455,24 @@ function uploadControl(f: Field, row: Row, set: (v: any) => void) {
       const max = f.maxMB ?? 20;
       if (fl.size > max * 1024 * 1024) { toast(`File is larger than ${max} MB. Please compress it first.`, 'err'); return; }
       if (f.type === 'pdf' && fl.type !== 'application/pdf') { toast('Please choose a PDF file.', 'err'); return; }
+      if (f.portrait) {
+        file.value = '';                                  // the same file can be chosen again
+        try { await editPortrait(fl, fl.name); } catch { toast('The portrait editor could not load. Check the connection and try again.', 'err'); }
+        return;
+      }
       if (f.type === 'image' && fl.size > 4 * 1024 * 1024) toast('Large image: it will be optimised on the website, but uploads are faster under 4 MB.', 'info');
       status.textContent = 'Uploading...';
-      const ext = (fl.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const base = slugify(fl.name.replace(/\.[^.]+$/, '')) || 'file';
-      const path = `${f.folder ?? 'misc'}/${new Date().toISOString().slice(0, 10)}-${Math.random().toString(36).slice(2, 7)}-${base}.${ext}`;
-      const { error } = await sb.storage.from('media').upload(path, fl, { contentType: fl.type, upsert: false });
-      if (error) { status.textContent = ''; toast('Upload failed: ' + error.message, 'err'); return; }
-      set(path); draw(); toast('Uploaded. Remember to save.', 'info');
+      if (!(await send(fl, fl.name))) status.textContent = '';
     });
+    // photos uploaded earlier (no background, head too small) can be corrected without the original file
+    const adjust = f.portrait && url && v && !v.startsWith('repo:') ? h('button', { type: 'button', class: 'btn small', onClick: async () => {
+      status.textContent = 'Opening...';
+      try { const r = await fetch(url); if (!r.ok) throw 0; await editPortrait(await r.blob(), row.slug || 'portrait'); }
+      catch { toast('The current photo could not be opened. Upload it again instead.', 'err'); }
+      status.textContent = '';
+    } }, 'Adjust photo') : null;
     wrap.append(h('div', { class: 'upload-actions' },
-      h('label', { class: 'btn small', for: `up-${f.key}` }, v ? 'Replace file' : f.type === 'image' ? 'Upload image' : 'Upload PDF'), file,
+      h('label', { class: 'btn small', for: `up-${f.key}` }, v ? 'Replace file' : f.type === 'image' ? 'Upload image' : 'Upload PDF'), file, adjust,
       v ? h('button', { type: 'button', class: 'link small', onClick: () => { set(null); draw(); } }, 'Remove') : null, status));
   };
   draw();

@@ -16,6 +16,8 @@
     "PUBLIC_SUPABASE_URL": "https://tcmhtnyjwkakswsyxvnh.supabase.co",
     "PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2pI-DqoAK1VJqYQIKUNOAg_wiJzyT6A"
   },
+  // cuts people out of their background in the console's portrait editor (worker/portrait.js)
+  "images": { "binding": "IMAGES" },
   // keep variables set in the Cloudflare dashboard (e.g. PREVIEW_PASSWORD) between deploys
   "keep_vars": true,
   // ping Supabase every 3 days so the free project never pauses

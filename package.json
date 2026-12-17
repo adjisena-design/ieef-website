@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@mediapipe/face_detection": "0.4.1646425229",
     "@supabase/supabase-js": "2.76.1",
     "astro": "^5.18.2",
     "pdfjs-dist": "^5.7.284",

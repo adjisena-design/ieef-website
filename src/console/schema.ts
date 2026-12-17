@@ -12,6 +12,7 @@ export interface Field {
   showIf?: (row: Record<string, any>) => boolean;
   folder?: string;          // upload folder in the media bucket
   uploadOnly?: boolean;     // pdf: no pasted links (the site shows the file itself)
+  portrait?: boolean;       // image: opens the portrait editor (IEEF background, team head size)
   maxMB?: number;           // upload size limit (default 20 MB)
 }
 export interface Entity {
@@ -129,7 +130,7 @@ export const ENTITIES: Entity[] = [
       { key: 'group', label: 'Group', type: 'select', options: [{ value: 'leadership', label: 'Leadership' }, { value: 'researcher', label: 'Researcher' }] },
       { key: 'role_en', label: 'Role (English)', type: 'text', pair: 'role', help: 'Title Case, e.g. Research Associate' },
       { key: 'role_id', label: 'Role (Bahasa Indonesia)', type: 'text', pair: 'role' },
-      { key: 'photo', label: 'Portrait', type: 'image', folder: 'people', help: '4:5 portrait on the IEEF light-horizon background, head at the same size as the others. Send new photos to the web team if they still need the background.' },
+      { key: 'photo', label: 'Portrait', type: 'image', folder: 'people', portrait: true, help: 'Any clear photo works: the IEEF background is added for you, and the head is fitted to the team size.' },
       { key: 'bio_en', label: 'Biography (English)', type: 'longtext', pair: 'bio' },
       { key: 'bio_id', label: 'Biography (Bahasa Indonesia)', type: 'longtext', pair: 'bio' },
       { key: 'social_url', label: 'LinkedIn or other profile link', type: 'url' },
