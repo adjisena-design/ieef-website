@@ -23,8 +23,6 @@ export default {
         headers: { 'WWW-Authenticate': 'Basic realm="IEEF preview", charset="UTF-8"', 'Cache-Control': 'no-store' },
       });
     }
-    { const t = new URL(request.url).pathname.match(/^\/cutout-test-run\/([0-3])$/);   // throwaway test branch only
-      if (t) { const a = await env.ASSETS.fetch(new URL(`/cutout-test/${t[1]}.jpg`, request.url)); const o = await env.IMAGES.input(a.body).transform({ segment: 'foreground' }).output({ format: 'image/png' }); return o.response(); } }
     // background removal for team portraits (console staff only)
     if (new URL(request.url).pathname === PORTRAIT_PATH) return handlePortrait(request, env);
     // permanent redirects from the old site's addresses (also /id/ versions), ignoring case and trailing slash
