@@ -18,6 +18,15 @@
   },
   // cuts people out of their background in the console's portrait editor (worker/portrait.js)
   "images": { "binding": "IMAGES" },
+  // test links for branches other than main (npx wrangler preview). Previews do not inherit the settings above.
+  // EMAIL is left out on purpose, so a test link can never email the team.
+  "previews": {
+    "vars": {
+      "PUBLIC_SUPABASE_URL": "https://tcmhtnyjwkakswsyxvnh.supabase.co",
+      "PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_2pI-DqoAK1VJqYQIKUNOAg_wiJzyT6A"
+    },
+    "images": { "binding": "IMAGES" }
+  },
   // keep variables set in the Cloudflare dashboard (e.g. PREVIEW_PASSWORD) between deploys
   "keep_vars": true,
   // ping Supabase every 3 days so the free project never pauses
