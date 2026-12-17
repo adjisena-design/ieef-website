@@ -7,20 +7,20 @@ import Button from '../Button.astro';
 import duskArt from '../../assets/art/paint_dusk.jpg';
 import heroArt from '../../assets/art/paint_hero.jpg';
 import { getLang, href, t } from '../../i18n/ui';
-import { getPeople, getPublications, getPartners, pick, paragraphs } from '../../lib/content';
+import { getPeople, getPublications, getPartners, inLayer, pick, paragraphs } from '../../lib/content';
+import { LAYERS } from '../../data/layers';
 import * as A from '../../data/about';
 
 const lang = getLang(Astro.url);
 const [people, pubs, partners] = await Promise.all([getPeople(), getPublications(), getPartners()]);
-const leaders = people.filter((p) => p.group === 'leadership');
-const researchers = people.filter((p) => p.group !== 'leadership');
+const layers = LAYERS.map((l) => ({ ...l, people: inLayer(people, l.key) }));
 const dusk = await getImage({ src: duskArt, width: 2000, format: 'webp', quality: 66 });
 const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', quality: 64 });
 const firstSentences = (text: string | null, n = 2) =>
   (paragraphs(text)[0] ?? '').split(/(?<=\.)\s+(?=[A-Z])/).slice(0, n).join(' ');
 const facts = [
   { v: String(pubs.length), l: { en: 'Publications', id: 'Publikasi' } },
-  { v: String(people.length), l: { en: 'Experts and researchers', id: 'Pakar dan peneliti' } },
+  { v: String(people.length), l: { en: 'Team members', id: 'Anggota tim' } },
   { v: String(A.expertise.length), l: { en: 'Fields of expertise', id: 'Bidang keahlian' } },
   { v: String(partners.length), l: { en: 'Partners and collaborators', id: 'Mitra dan kolaborator' } },
 ];
@@ -72,17 +72,22 @@ const facts = [
         <p class="eyebrow">{A.team.eyebrow[lang]}</p>
         <h2>{A.team.title[lang]}</h2>
       </div>
-      <h3 class="group">{A.team.leadership[lang]}</h3>
-      <div class="leaders">
-        {leaders.map((p) => (
-          <div class="leader">
-            <PersonCard person={p} lang={lang} size="large" cta={A.team.viewProfile[lang]} />
-            <p class="excerpt">{firstSentences(pick(p, 'bio', lang))}</p>
-          </div>
-        ))}
-      </div>
-      <h3 class="group">{A.team.researchers[lang]}</h3>
-      <div class="grid">{researchers.map((p) => <PersonCard person={p} lang={lang} />)}</div>
+      {layers.map((l) => (
+        <div class="layer" id={`team-${l.key}`}>
+          <h3 class="group">{l[lang]}</h3>
+          {!l.people.length ? <p class="tba">{A.team.tba[lang]}</p>
+            : l.key === 'directors' ? (
+              <div class="leaders">
+                {l.people.map((p) => (
+                  <div class="leader">
+                    <PersonCard person={p} lang={lang} size="large" cta={A.team.viewProfile[lang]} />
+                    <p class="excerpt">{firstSentences(pick(p, 'bio', lang))}</p>
+                  </div>
+                ))}
+              </div>
+            ) : <div class="grid">{l.people.map((p) => <PersonCard person={p} lang={lang} />)}</div>}
+        </div>
+      ))}
     </div>
   </section>
 
@@ -129,7 +134,10 @@ const facts = [
 
   .team { padding-top: 40px; }
   .group { font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 8px 0 18px; font-weight: 700; }
-  .leaders { margin-bottom: 48px; }
+  .layer + .layer { margin-top: 52px; }
+  .layer .group { margin-top: 0; }
+  .leaders { display: grid; gap: 24px; }
+  .tba { padding: 28px; border: 1px dashed rgba(19, 40, 63, .22); border-radius: var(--r-lg); color: var(--muted); font-weight: 600; text-align: center; }
   .leader { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: center; }
   .excerpt { color: var(--ink); font-size: 1.05rem; line-height: 1.65; }
   .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }

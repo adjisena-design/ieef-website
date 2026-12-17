@@ -42,6 +42,7 @@ Test locally: `npm run build && npx wrangler dev --var PREVIEW_PASSWORD:test`
 - `migration/` keeps the raw capture of the old site, the parser, and `issues.md` (problems found on the old site).
 - The Worker pings Supabase every 3 days so the free project never pauses.
 - **Team portraits** (`src/console/portrait.ts`, `worker/portrait.js`): uploading a photo under Team opens an editor that removes the background (Cloudflare Images, `IMAGES` binding; staff session checked; one free-tier transformation per photo), adds `src/assets/portrait/background.jpg` and the logo, finds the face in the browser (MediaPipe) and fits it to the team standard. `FACE` and `HEAD` in `portrait.ts` hold that standard.
+- **Team layers** (`src/data/layers.ts`, `src/console/team-board.ts`, `console_team_layout()`): Team opens on a board of the five layers. Each person is in one layer (`people.layer`, `people.layer_pos`); an empty layer shows "To be announced" on the About page.
 - **Pitch deck** (`pitch_decks`, migration `20261107000010_pitch_deck.sql`): the home-page section above "Our network & collaboration" shows the live deck with PDF.js (`src/components/home/PitchDeck.astro`, loaded only when the section comes near) and offers the PDF for download. Each upload in the console's Pitch Deck menu is kept as a version; one is live (`featured`), the newest is used when none is. The first deck ships in `public/media/pitch-deck/`; later ones go to the `media` bucket (`pitch-deck/`, up to 50 MB).
 
 ## Project layout

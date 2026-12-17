@@ -79,9 +79,8 @@ export const expertise: { title: L; body: L }[] = [
 
 export const team = {
   eyebrow: { en: 'Our people', id: 'Tim kami' } as L,
-  title: { en: 'Leadership, fellows and research team', id: 'Pimpinan, fellow, dan tim riset' } as L,
-  leadership: { en: 'Executive Director', id: 'Direktur Eksekutif' } as L,
-  researchers: { en: 'Experts and researchers', id: 'Pakar dan peneliti' } as L,
+  title: { en: 'The people behind IEEF', id: 'Orang-orang di balik IEEF' } as L,
+  tba: { en: 'To be announced', id: 'Akan diumumkan' } as L,
   viewProfile: { en: 'View profile', id: 'Lihat profil' } as L,
 };
 

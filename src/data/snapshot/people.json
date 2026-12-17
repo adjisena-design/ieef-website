@@ -10,7 +10,9 @@
   "photo": "repo:migrated/people/ir-dzikri-firmansyah-hakam-st-pgdip-msc-phd-cfpr.webp",
   "social_url": "https://www.instagram.com/dzikrihakam/",
   "sort": 1,
-  "published": true
+  "published": true,
+  "layer": "directors",
+  "layer_pos": 1
  },
  {
   "slug": "yudo-anggoro-stmsmphd",
@@ -23,7 +25,9 @@
   "photo": "repo:migrated/people/yudo-anggoro-stmsmphd.webp",
   "social_url": "https://www.linkedin.com/in/yudoanggoro/",
   "sort": 2,
-  "published": true
+  "published": true,
+  "layer": "expert",
+  "layer_pos": 1
  },
  {
   "slug": "dr-erman-a-sumirat-se-mbuss-csa-crp-cibcwm-ak",
@@ -36,7 +40,9 @@
   "photo": "repo:migrated/people/dr-erman-a-sumirat-se-mbuss-csa-crp-cibcwm-ak.webp",
   "social_url": "https://www.linkedin.com/in/erman-arif-sumirat-eas-32946a65/",
   "sort": 3,
-  "published": true
+  "published": true,
+  "layer": "expert",
+  "layer_pos": 2
  },
  {
   "slug": "atika-irawan-smn-msc-phd-cand",
@@ -49,7 +55,9 @@
   "photo": "repo:migrated/people/atika-irawan-smn-msc-phd-cand.webp",
   "social_url": "https://www.linkedin.com/in/atika-irawan/",
   "sort": 4,
-  "published": true
+  "published": true,
+  "layer": "expert",
+  "layer_pos": 3
  },
  {
   "slug": "achmad-billy-zulqiyami-st-sh-mh-phd-cand",
@@ -62,7 +70,9 @@
   "photo": "repo:migrated/people/achmad-billy-zulqiyami-st-sh-mh-phd-cand.webp",
   "social_url": "https://www.linkedin.com/in/achmad-billy-zulqiyami-768643125/",
   "sort": 5,
-  "published": true
+  "published": true,
+  "layer": "expert",
+  "layer_pos": 4
  },
  {
   "slug": "alif-hijriah-ssi-msi",
@@ -75,7 +85,9 @@
   "photo": "repo:migrated/people/alif-hijriah-ssi-msi.webp",
   "social_url": "https://www.instagram.com/aliftowew/",
   "sort": 6,
-  "published": true
+  "published": true,
+  "layer": "expert",
+  "layer_pos": 5
  },
  {
   "slug": "nitha-pricillia-se-mm-phd-cand",
@@ -88,7 +100,9 @@
   "photo": "repo:migrated/people/nitha-pricillia-se-mm-phd-cand.webp",
   "social_url": "https://www.linkedin.com/in/nitha-pricillia-835936106/",
   "sort": 7,
-  "published": true
+  "published": true,
+  "layer": "directors",
+  "layer_pos": 2
  },
  {
   "slug": "khairil-insan-bintang-spd-mpd",
@@ -101,7 +115,9 @@
   "photo": "repo:migrated/people/khairil-insan-bintang-spd-mpd.webp",
   "social_url": "https://www.linkedin.com/in/khaibintang/",
   "sort": 8,
-  "published": true
+  "published": true,
+  "layer": "researcher",
+  "layer_pos": 1
  },
  {
   "slug": "sophia-roosma-hardeny-st-mba",
@@ -114,7 +130,9 @@
   "photo": "repo:migrated/people/sophia-roosma-hardeny-st-mba.webp",
   "social_url": "https://www.linkedin.com/in/sophia-roosma-hardeny-4b351033/",
   "sort": 9,
-  "published": true
+  "published": true,
+  "layer": "expert",
+  "layer_pos": 6
  },
  {
   "slug": "anisya-nurfitri-k-spd-msm",
@@ -127,7 +145,9 @@
   "photo": "repo:migrated/people/anisya-nurfitri-k-spd-msm.webp",
   "social_url": "https://www.linkedin.com/in/anisya-nurfitri-kustyani-m-s-m-9375241b7/",
   "sort": 10,
-  "published": true
+  "published": true,
+  "layer": "management",
+  "layer_pos": 1
  },
  {
   "slug": "fadhil-nurilman-muhammad-sm-mba",
@@ -140,7 +160,9 @@
   "photo": "repo:migrated/people/fadhil-nurilman-muhammad-sm-mba.webp",
   "social_url": "https://www.linkedin.com/in/fadhilnrlmn/",
   "sort": 11,
-  "published": true
+  "published": true,
+  "layer": "researcher",
+  "layer_pos": 3
  },
  {
   "slug": "ihda-farhatun-nisak-spd-mm",
@@ -153,6 +175,8 @@
   "photo": "repo:migrated/people/ihda-farhatun-nisak-spd-mm.webp",
   "social_url": "https://www.linkedin.com/in/ihdafarhatunnisak/",
   "sort": 12,
-  "published": true
+  "published": true,
+  "layer": "researcher",
+  "layer_pos": 2
  }
 ]

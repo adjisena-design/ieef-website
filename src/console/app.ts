@@ -184,9 +184,18 @@ async function refreshCounts() {
   } catch { /* counts are optional */ }
 }
 
-function go(view: string) {
-  current = view;
+let unsaved = false;                                     // team order changed but not saved
+addEventListener('beforeunload', (e) => { if (unsaved) e.preventDefault(); });
+async function leaveOk() {
+  if (!unsaved) return true;
+  const ok = await confirmBox('Leave without saving the order?', 'Your changes to the team order have not been saved.', 'Leave', 'danger');
+  if (ok) unsaved = false;
+  return ok;
+}
+async function go(view: string) {
   document.body.classList.remove('nav-open');
+  if (!(await leaveOk())) return;
+  current = view;
   root.querySelectorAll('.side button[data-view]').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.view === view));
   if (pollTimer) clearInterval(pollTimer);
   const main = document.getElementById('view')!;
@@ -320,6 +329,24 @@ async function renderEntity(main: HTMLElement, ent: Entity) {
     main.append(h('div', { class: 'tabs', role: 'tablist' }, ent.tabs.map((t, i) =>
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(i === tab), class: i === tab ? 'on' : '', onClick: () => { tabState[ent.key] = i; go(ent.key); } },
         t.label, h('span', { class: 'count' }, rows.filter(t.filter).length)))));
+  }
+  if (ent.key === 'people' && can.edit()) {
+    const arrange = !tabState.people;
+    main.append(h('div', { class: 'tabs', role: 'tablist' }, ['Arrange layers', 'All people'].map((t, i) =>
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(arrange === !i), class: arrange === !i ? 'on' : '', onClick: async () => { if (!(await leaveOk())) return; tabState.people = i; go('people'); } }, t))));
+    if (arrange) {
+      const { teamBoard } = await import('./team-board');
+      main.append(teamBoard({
+        people: rows.map((r) => ({ id: r.id, name: r.name, role_en: r.role_en, photo: mediaUrl(r.photo), published: r.published !== false, layer: r.layer, layer_pos: r.layer_pos })),
+        open: async (id) => { if (await leaveOk()) openEditor(ent, rows.find((r) => r.id === id)!); },
+        dirty: (on) => { unsaved = on; },
+        save: async (layout) => {
+          try { await rpc('console_team_layout', { p: layout }); toast('Order saved. Press Publish on the Overview to update the website.'); return true; }
+          catch (e: any) { toast(e.message, 'err'); return false; }
+        },
+      }));
+      return;
+    }
   }
   const search = h('input', { type: 'search', class: 'search', placeholder: `Search ${ent.label.toLowerCase()}...`, 'aria-label': 'Search' });
   main.append(search);
@@ -566,7 +593,7 @@ function openEditor(ent: Entity, original: Row | null, defaults: Row = {}, draft
       } else {
         const res = isNew ? await sb.from(ent.key).insert(data) : await sb.from(ent.key).update(data).eq('id', original!.id);
         if (res.error) throw new Error(tableErr(res.error));
-        toast('Saved. Press Publish on the Overview to update the website.');
+        toast(isNew && ent.key === 'people' ? 'Saved. Now place this person in a layer.' : 'Saved. Press Publish on the Overview to update the website.');
       }
       close();
       go(draft ? 'review' : ent.key);

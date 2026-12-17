@@ -1,3 +1,4 @@
+import { LAYERS } from '../data/layers';
 // Field definitions for each content type the console edits.
 export type FieldType = 'text' | 'textarea' | 'longtext' | 'date' | 'number' | 'bool' | 'select' | 'image' | 'pdf' | 'url' | 'list' | 'slug';
 export interface Field {
@@ -121,20 +122,19 @@ export const ENTITIES: Entity[] = [
   {
     key: 'people', label: 'Team', singular: 'person',
     order: [{ column: 'sort', ascending: true }],
-    title: (r) => r.name, subtitle: (r) => [r.group === 'leadership' ? 'Leadership' : 'Researcher', r.role_en].filter(Boolean).join(' · '),
-    defaults: { group: 'researcher', published: true, sort: 100 },
+    title: (r) => r.name, subtitle: (r) => [LAYERS.find((l) => l.key === r.layer)?.en ?? 'Not placed yet', r.role_en].filter(Boolean).join(' · '),
+    defaults: { published: true },
     sitePath: (r) => `/team/${r.slug}`,
     fields: [
       { key: 'name', label: 'Full name with titles', type: 'text', required: true },
       { key: 'slug', label: 'Web address', type: 'slug', required: true, from: ['name'] },
-      { key: 'group', label: 'Group', type: 'select', options: [{ value: 'leadership', label: 'Leadership' }, { value: 'researcher', label: 'Researcher' }] },
       { key: 'role_en', label: 'Role (English)', type: 'text', pair: 'role', help: 'Title Case, e.g. Research Associate' },
       { key: 'role_id', label: 'Role (Bahasa Indonesia)', type: 'text', pair: 'role' },
       { key: 'photo', label: 'Portrait', type: 'image', folder: 'people', portrait: true, help: 'Any clear photo works: the IEEF background is added for you, and the head is fitted to the team size.' },
       { key: 'bio_en', label: 'Biography (English)', type: 'longtext', pair: 'bio' },
       { key: 'bio_id', label: 'Biography (Bahasa Indonesia)', type: 'longtext', pair: 'bio' },
       { key: 'social_url', label: 'LinkedIn or other profile link', type: 'url' },
-      sort, published,
+      published,
     ],
   },
   {

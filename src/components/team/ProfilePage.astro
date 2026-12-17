@@ -8,12 +8,14 @@ import type { Person } from '../../lib/content';
 import { getPeople, pick, paragraphs } from '../../lib/content';
 import { media } from '../../lib/media';
 import { getLang, href } from '../../i18n/ui';
+import { LAYERS } from '../../data/layers';
 import { profile as P } from '../../data/about';
 
 interface Props { person: Person }
 const { person } = Astro.props;
 const lang = getLang(Astro.url);
 const people = await getPeople();
+const layer = LAYERS.find((l) => l.key === person.layer)?.[lang];
 const photo = media(person.photo);
 const role = pick(person, 'role', lang);
 const bio = paragraphs(pick(person, 'bio', lang));
@@ -43,7 +45,7 @@ const description = (paragraphs(pick(person, 'bio', lang))[0] ?? '').slice(0, 15
         )}
       </div>
       <div class="main">
-        <p class="eyebrow">{person.group === 'leadership' ? (lang === 'id' ? 'Pimpinan' : 'Leadership') : (lang === 'id' ? 'Pakar dan peneliti' : 'Expert and researcher')}</p>
+        {layer && <p class="eyebrow">{layer}</p>}
         <h1>{person.name}</h1>
         {role && <p class="role">{role}</p>}
         {bioInOtherLang && <p class="note">{P.bioNote[lang]}</p>}
