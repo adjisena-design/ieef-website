@@ -24,5 +24,9 @@
   },
   // keep OWNER_CODE (set in the Cloudflare dashboard) between deploys
   "keep_vars": true,
+  // served only at progress.ieef.or.id (Cloudflare creates the DNS record); no workers.dev or preview addresses
+  "routes": [{ "pattern": "progress.ieef.or.id", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": true }
 }
