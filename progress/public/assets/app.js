@@ -211,6 +211,18 @@
     if (r.name === 'item' && !S.history && S.items.has(r.id)) loadHistory(r.id);
     if (r.name === 'tim' && !S.team) loadTeam();
   };
+  // the current tab sits on a paper thumb that slides between tabs (adjisena.com segmented control)
+  const moveThumb = () => {
+    const t = $('.tabs .thumb'), a = $('.tabs a[aria-current]');
+    if (!t) return;
+    if (!a) { t.style.opacity = '0'; return; }
+    const first = !t.style.width;
+    if (first) t.style.transition = 'none';
+    t.style.opacity = '1'; t.style.width = a.offsetWidth + 'px'; t.style.transform = `translateX(${a.offsetLeft}px)`;
+    if (first) { void t.offsetWidth; t.style.transition = ''; }
+  };
+  addEventListener('resize', () => moveThumb());
+  if (document.fonts) document.fonts.ready.then(() => moveThumb());
   const routeKey = () => JSON.stringify(S.route);
   const fit = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 
@@ -218,11 +230,16 @@
     const tab = S.route.name === 'layer' ? S.route.layer : S.route.name === 'item' ? S.items.get(S.route.id)?.layer : S.route.name;
     $$('.tabs a').forEach((a) => a.toggleAttribute('aria-current', a.dataset.tab === tab) || (a.dataset.tab === tab && a.setAttribute('aria-current', 'page')));
     $$('.tabs a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+    moveThumb();
     const seen = new Map(S.presence.map((p) => [p.id, p]));
     $('#here').innerHTML = [...seen.values()].slice(0, 6).map((p) => av(p.name, true)).join('');
     $('#here').title = seen.size ? 'Sedang membuka: ' + [...seen.values()].map((p) => p.name).join(', ') : '';
     if (S.me) $('#me').innerHTML = `${av(S.me.name)}<span>${esc(S.me.name)} <small>· ${esc(ROLE[S.me.role])}</small></span>`;
   };
+
+  // view header: the dusk painting in a rounded card, text on navy glass (as the research door on ieef.or.id)
+  const hero = (title, sub, act) => `<section class="hero"><div class="hero-tx"><p class="eyebrow">Dashboard Progres IEEF</p><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${act ? `<div class="hero-act">${act}</div>` : ''}</section>`;
+  const arrow = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
   // ----- overview -----
   const viewOverview = () => {
@@ -242,7 +259,7 @@
       const order = (S.layers?.[k] || []).filter((s) => byStatus[s]);
       const next = act.filter((i) => i.due).sort((a, b) => a.due.localeCompare(b.due))[0];
       return `<a class="card tile" href="#/${k}" style="--c:${L.c}">
-        <div class="row1"><h3><i class="dot ${k}"></i>${L.name}</h3><span class="muted" style="font-size:13px">Lihat semua →</span></div>
+        <div class="row1"><h3><i class="dot ${k}"></i>${L.name}</h3><span class="more">Lihat semua ${arrow}</span></div>
         <div class="big"><b>${act.length}</b><span>aktif dari ${list.length}</span></div>
         <div class="stat"><span><b>${act.length ? avg + '%' : '—'}</b>rata-rata progres</span><span><b>${next ? esc(fmtDate(next.due)) : '—'}</b>tenggat terdekat</span></div>
         ${list.length ? `<div class="mix" role="img" aria-label="${order.map((s) => `${s} ${byStatus[s]}`).join(', ')}">${order.map((s) => `<i style="flex:${byStatus[s]};background:${MIX_COLOR[STATUS_KIND[s] || 'idle']}" title="${esc(s)}: ${byStatus[s]}"></i>`).join('')}</div>
@@ -267,9 +284,9 @@
     const feed = S.log.slice(0, 10);
     const feedHtml = feed.length ? `<ul class="feed">${feed.map(logLine).join('')}</ul>` : '<p class="empty">Belum ada aktivitas.</p>';
 
-    return `<section class="hello"><div><p class="eyebrow">Dashboard Progres IEEF</p><h1>${greet}, <em>${esc(S.me?.name || '')}</em>.</h1>
-      <p>${open.length} pekerjaan berjalan${late ? ` · <span class="late-n">${late} lewat tenggat</span>` : ''}${S.presence.length ? ` · ${S.presence.length} orang lain sedang membuka dashboard` : ''}</p></div>
-      ${canEdit() ? `<button class="btn warm" data-act="new">+ Tambah pekerjaan</button>` : ''}</section>
+    return `${hero(`${greet}, <em>${esc(S.me?.name || '')}</em>.`,
+      `${open.length} pekerjaan berjalan${late ? ` · <span class="late-n">${late} lewat tenggat</span>` : ''}${S.presence.length ? ` · ${S.presence.length} orang lain sedang membuka dashboard` : ''}`,
+      canEdit() ? `<button class="btn warm" data-act="new">+ Tambah pekerjaan</button>` : '')}
       <div class="grid3">${tiles}</div>
       <div class="grid2">
         <section class="card"><div class="card-h"><h2>Tenggat terdekat</h2><span class="muted" style="font-size:12.5px">30 hari ke depan</span></div><div class="card-b">${dlHtml}</div></section>
@@ -311,16 +328,17 @@
       .filter((i) => !f.person || i.leader === f.person || (i.pics || []).includes(f.person))
       .filter((i) => !q || [i.title, i.partner, i.scheme, i.leader, ...(i.pics || []), i.summary].join(' ').toLowerCase().includes(q))
       .sort((a, b) => (isClosed(a) - isClosed(b)) || byDue(a, b));
-    return `<section class="hello"><div><p class="eyebrow">Dashboard Progres IEEF</p><h1>${L.name}</h1>
-      <p>${list.length} ${L.one} ditampilkan. Klik baris untuk melihat detail dan progresnya.</p></div>${canEdit() ? `<button class="btn warm" data-act="new" data-layer="${k}">+ Tambah ${L.one}</button>` : ''}</section>
-      <div class="toolbar">
-        <input class="inp search" type="search" placeholder="Cari judul, mitra, orang…" value="${esc(f.q)}" data-filter="q" data-key="filter-q" aria-label="Cari">
-        <select class="sel" data-filter="status" aria-label="Status"><option value="">Semua status</option><option value="_open"${f.status === '_open' ? ' selected' : ''}>Masih berjalan</option>
-          ${statuses.map((s) => `<option${f.status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
-        <select class="sel" data-filter="person" aria-label="Orang"><option value="">Semua orang</option>${people.map((p) => `<option${f.person === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
-        <label class="chk"><input type="checkbox" data-filter="archived"${f.archived ? ' checked' : ''}> Tampilkan arsip</label>
-      </div>
-      <section class="card"><div class="card-b tscroll" style="padding-top:6px">${table(list, false)}</div></section>`;
+    return `${hero(L.name, 'Klik baris untuk melihat detail dan progresnya.', canEdit() ? `<button class="btn warm" data-act="new" data-layer="${k}">+ Tambah ${L.one}</button>` : '')}
+      <section class="card">
+        <div class="toolbar">
+          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Cari judul, mitra, orang…" value="${esc(f.q)}" data-filter="q" data-key="filter-q" aria-label="Cari"></label>
+          <select class="sel" data-filter="status" aria-label="Status"><option value="">Semua status</option><option value="_open"${f.status === '_open' ? ' selected' : ''}>Masih berjalan</option>
+            ${statuses.map((s) => `<option${f.status === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
+          <select class="sel" data-filter="person" aria-label="Orang"><option value="">Semua orang</option>${people.map((p) => `<option${f.person === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+          <label class="switch"><input type="checkbox" role="switch" data-filter="archived"${f.archived ? ' checked' : ''}><span class="sw" aria-hidden="true"></span>Tampilkan arsip</label>
+          <span class="count">${list.length} ${L.one}</span>
+        </div>
+        <div class="card-b tscroll">${table(list, false)}</div></section>`;
   };
 
   // ----- item detail -----
@@ -451,8 +469,7 @@
           ${m.role !== 'owner' ? (m.disabled ? '<button class="btn sm" data-act="m-restore">Pulihkan</button>' : `<button class="btn sm" data-act="m-signout">Keluarkan</button><button class="btn sm danger" data-act="m-revoke">Cabut akses</button>`) : ''}
         </div>` : ''}</td></tr>`).join('') : '';
     const acc = T?.access;
-    return `<section class="hello"><div><p class="eyebrow">Dashboard Progres IEEF</p><h1>Tim &amp; <em>Akses</em></h1><p>Setiap orang punya kode 6 digit sendiri. Kode tidak pernah disimpan atau ditampilkan; hanya sidik acaknya.</p></div>
-      ${isAdmin() ? '<button class="btn warm" data-act="m-add">+ Tambah anggota</button>' : ''}</section>
+    return `${hero('Tim &amp; <em>Akses</em>', 'Setiap orang punya kode 6 digit sendiri. Kode tidak pernah disimpan atau ditampilkan; hanya sidik acaknya.', isAdmin() ? '<button class="btn warm" data-act="m-add">+ Tambah anggota</button>' : '')}
       <section class="card"><div class="card-b tscroll">${mem ? `<table class="members"><thead><tr><th>Nama</th><th>Peran</th><th>Terakhir aktif</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty">Memuat…</p>'}
         <p class="muted" style="font-size:12.5px;margin:14px 0 0"><b>Pemilik</b> dan <b>Admin</b>: kelola anggota, hapus pekerjaan, lihat log akses. <b>Editor</b>: tambah dan ubah pekerjaan. <b>Pemantau</b>: hanya melihat.</p></div></section>
       ${isAdmin() ? `<section class="card" style="margin-top:16px"><div class="card-h"><h2>Log akses</h2><span class="muted" style="font-size:12.5px">300 kejadian terakhir</span></div><div class="card-b tscroll">
@@ -660,19 +677,25 @@
     d.showModal();
   });
 
-  // account menu
+  // account menu: opens with a soft pop, closes with a short blur-out
+  const closeMenu = () => $$('.menu:not(.out)').forEach((el) => {
+    el.classList.add('out'); $('#me').setAttribute('aria-expanded', 'false');
+    setTimeout(() => el.parentNode && el.parentNode.removeChild(el), 220);
+  });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
   $('#me').addEventListener('click', (e) => {
     e.stopPropagation();
-    $('.menu')?.remove();
+    if ($('.menu:not(.out)')) { closeMenu(); return; }
     const r = e.currentTarget.getBoundingClientRect();
     document.body.insertAdjacentHTML('beforeend', `<div class="menu" style="top:${r.bottom + 8}px;right:${Math.max(12, innerWidth - r.right)}px">
       <div class="mh"><b>${esc(S.me.name)}</b><small>${esc(ROLE[S.me.role])}${S.me.title ? ' · ' + esc(S.me.title) : ''}</small></div>
       <button data-m="team">Tim &amp; Akses</button><button data-m="lock">Kunci dashboard</button></div>`);
+    $('#me').setAttribute('aria-expanded', 'true');
   });
   document.addEventListener('click', async (e) => {
     const m = e.target.closest('.menu button');
-    if (!m) { $('.menu')?.remove(); return; }
-    $('.menu')?.remove();
+    if (!m) { if (!e.target.closest('.menu')) closeMenu(); return; }
+    closeMenu();
     if (m.dataset.m === 'team') location.hash = '#/tim';
     if (m.dataset.m === 'lock') { await fetch('/api/logout', { method: 'POST' }).catch(() => {}); location.href = '/'; }
   });
