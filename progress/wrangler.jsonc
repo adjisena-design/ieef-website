@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // IEEF Progress: the team's progress board (Project, Hibah, Proposal). Separate Worker from the
+  // public site, so nothing here can affect ieef.or.id. Deployed from this folder (root directory: progress).
+  "name": "ieef-progress",
+  "compatibility_date": "2025-09-01",
+  "main": "src/worker.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    // the worker checks the sign-in before any page is served
+    "run_worker_first": true
+  },
+  // all board data: one Durable Object with its own SQLite database (free plan)
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "Board" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Board"] }],
+  "vars": {
+    // who the first owner code belongs to; the code itself is the OWNER_CODE secret
+    "OWNER_NAME": "Adjisena",
+    // minutes without activity before the board locks again
+    "SESSION_IDLE_MIN": "30"
+  },
+  // keep OWNER_CODE (set in the Cloudflare dashboard) between deploys
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

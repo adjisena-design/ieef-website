@@ -1,0 +1,15 @@
+{
+  "name": "ieef-progress",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "IEEF progress board: Project, Hibah and Proposal, per-person keypad codes, live multi-user editing",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node test/api.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

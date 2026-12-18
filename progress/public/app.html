@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>IEEF Progress</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/pjs.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css?v=1">
+<link rel="stylesheet" href="/assets/app.css?v=1">
+</head>
+<body>
+<div class="band" aria-hidden="true"><img src="/assets/paint_dusk.jpg" alt="" decoding="async"></div>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="#/"><img src="/assets/logo.svg" alt="IEEF"><span>Dashboard Progres</span></a>
+    <nav class="tabs" aria-label="Bagian">
+      <a href="#/" data-tab="overview">Ringkasan</a>
+      <a href="#/project" data-tab="project"><i class="dot project"></i>Project</a>
+      <a href="#/hibah" data-tab="hibah"><i class="dot hibah"></i>Hibah</a>
+      <a href="#/proposal" data-tab="proposal"><i class="dot proposal"></i>Proposal</a>
+      <a href="#/tim" data-tab="tim">Tim &amp; Akses</a>
+    </nav>
+    <div class="who">
+      <div class="here" id="here" aria-label="Sedang membuka dashboard"></div>
+      <button class="me" id="me" type="button" aria-haspopup="true"></button>
+    </div>
+  </div>
+</header>
+<main id="main" class="main" tabindex="-1"></main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg" class="dlg"></dialog>
+<noscript><p style="padding:40px;text-align:center">Dashboard ini memerlukan JavaScript.</p></noscript>
+<script src="/assets/app.js?v=1" defer></script>
+</body>
+</html>
