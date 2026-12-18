@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>IEEF Progress · Terkunci</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/pjs.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/base.css?v=1">
+</head>
+<body>
+<main class="lock">
+  <section class="lock-card" aria-labelledby="t">
+    <img src="/assets/logo.svg" alt="IEEF, Institute for Energy, Economics, and Finance">
+    <h1 id="t">Dashboard Progres IEEF</h1>
+    <p class="sub">Project · Hibah · Proposal</p>
+    <div class="pc">
+      <p class="pc-msg" aria-live="polite">Masukkan kode 6 digit Anda</p>
+      <div class="pc-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="pc-pad" role="group" aria-label="Keypad kode">
+        <button type="button" data-k="1">1<small>&nbsp;</small></button>
+        <button type="button" data-k="2">2<small>ABC</small></button>
+        <button type="button" data-k="3">3<small>DEF</small></button>
+        <button type="button" data-k="4">4<small>GHI</small></button>
+        <button type="button" data-k="5">5<small>JKL</small></button>
+        <button type="button" data-k="6">6<small>MNO</small></button>
+        <button type="button" data-k="7">7<small>PQRS</small></button>
+        <button type="button" data-k="8">8<small>TUV</small></button>
+        <button type="button" data-k="9">9<small>WXYZ</small></button>
+        <span></span>
+        <button type="button" data-k="0">0<small>&nbsp;</small></button>
+        <button type="button" class="pc-del" data-k="del" aria-label="Hapus">Hapus</button>
+      </div>
+    </div>
+    <p class="lock-foot">Setiap kode milik satu orang. Setiap akses tercatat.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const pc = document.querySelector('.pc'), dots = [...pc.querySelectorAll('.pc-dots i')], msg = pc.querySelector('.pc-msg');
+  let code = '', busy = false;
+  const paint = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
+  const say = (t, err) => { msg.textContent = t; msg.classList.toggle('err', !!err); };
+  const fail = (t) => {
+    say(t, true); pc.classList.remove('pc-shake'); void pc.offsetWidth; pc.classList.add('pc-shake');
+    if (navigator.vibrate) navigator.vibrate([40, 40, 40]);
+    setTimeout(() => { code = ''; paint(); }, 380);
+  };
+  const submit = async () => {
+    busy = true; pc.classList.add('pc-busy');
+    try {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        say('Halo, ' + j.user.name); pc.classList.add('pc-done');
+        setTimeout(() => location.reload(), 450); return;
+      }
+      if (r.status === 429) fail('Terlalu banyak percobaan. Coba lagi dalam ' + (j.retry || 15) + ' menit.');
+      else fail(j.left > 0 && j.left <= 3 ? 'Kode salah. Sisa ' + j.left + ' percobaan.' : 'Kode salah. Coba lagi.');
+    } catch (e) { fail('Tidak ada koneksi. Coba lagi.'); }
+    busy = false; pc.classList.remove('pc-busy');
+  };
+  const press = (k) => {
+    if (busy || pc.classList.contains('pc-done')) return;
+    if (k === 'del') { code = code.slice(0, -1); paint(); return; }
+    if (code.length >= 6) return;
+    code += k; paint();
+    if (code.length === 6) setTimeout(submit, 160);
+  };
+  pc.querySelectorAll('.pc-pad button').forEach((b) => b.addEventListener('click', () => press(b.dataset.k)));
+  addEventListener('keydown', (e) => {
+    if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
+    else if (e.key === 'Backspace') { press('del'); e.preventDefault(); }
+  });
+  if (/locked=idle/.test(location.search)) say('Terkunci karena tidak ada aktivitas. Masukkan kode lagi.');
+})();
+</script>
+</body>
+</html>

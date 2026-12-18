@@ -1,0 +1,58 @@
+/* IEEF Progress: shared styles. Tokens follow the IEEF site (src/styles/tokens.css). */
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('/assets/pjs.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+:root {
+  --navy: #083868; --navy-2: #104070; --navy-deep: #0a2c4f; --warm-soft: #ffd6a8; --mint: #78c0b8; --sky: #5898c0; --teal: #189080; --teal-ink: #0f7466; --warm: #ec9a4c; --warm-ink: #a35215;
+  --paper: #f4efe3; --paper-card: #fbf8f0; --sage: #e6efe6;
+  --ink: #13283f; --muted: #55606a; --line: rgba(19, 40, 63, .12); --line-2: rgba(19, 40, 63, .2);
+  /* layer identity (validated: light, on paper-card) */
+  --l-project: #2d4aa0; --l-hibah: #189080; --l-proposal: #b4602a;
+  /* status */
+  --good: #1f7a4d; --good-bg: #e2f2e8; --warn: #8a5a00; --warn-bg: #fbefd2; --bad: #a3261f; --bad-bg: #fbe3e0; --idle-bg: #eceae3;
+  --font: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --r-sm: 10px; --r-md: 16px; --r-lg: 24px;
+  --glass: rgba(251, 248, 240, .72); --glass-line: rgba(255, 255, 255, .7);
+  --shadow: 0 18px 40px -24px rgba(10, 30, 40, .5);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--font); color: var(--ink); background: var(--paper); font-size: 15px; line-height: 1.5; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--navy); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- keypad (lock screen) ---------- */
+.lock { min-height: 100svh; display: grid; place-items: center; padding: 28px 18px; position: relative; isolation: isolate; }
+.lock::before { content: ''; position: fixed; inset: 0; z-index: -2; background: #4c6f8a url('/assets/paint_hero.jpg') center 70% / cover no-repeat; }
+.lock::after { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(8, 30, 60, .15), rgba(8, 30, 60, .45)); }
+@media (max-width: 700px) { .lock::before { background-image: url('/assets/paint_mobile.jpg'); } }
+.lock-card { width: min(400px, 100%); padding: 30px 28px 26px; border-radius: 28px; text-align: center;
+  background: rgba(251, 248, 240, .74); border: 1px solid var(--glass-line); box-shadow: 0 30px 70px -30px rgba(5, 20, 40, .7);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); }
+.lock-card img { height: 42px; width: auto; }
+.lock-card h1 { margin: 14px 0 2px; font-size: 21px; letter-spacing: -.01em; }
+.lock-card .sub { margin: 0; color: var(--muted); font-size: 14px; }
+.pc { --key: 70px; display: grid; justify-items: center; gap: 16px; margin-top: 22px; transition: opacity .4s var(--ease), filter .4s var(--ease), transform .4s var(--ease); }
+.pc-msg { margin: 0; font-size: 14px; color: var(--muted); min-height: 1.5em; }
+.pc-msg.err { color: var(--bad); font-weight: 600; }
+.pc-dots { display: flex; gap: 16px; }
+.pc-dots i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--navy); transition: background-color .18s, transform .3s cubic-bezier(.3, 1.6, .4, 1); }
+.pc-dots i.on { background: var(--navy); transform: scale(1.08); }
+.pc-pad { display: grid; grid-template-columns: repeat(3, var(--key)); gap: 14px 22px; margin-top: 4px; }
+.pc-pad button { width: var(--key); height: var(--key); border-radius: 50%; border: 1px solid rgba(255, 255, 255, .8);
+  background: rgba(255, 255, 255, .55); display: grid; place-content: center; font-size: 27px; font-weight: 500; line-height: 1.05;
+  color: var(--navy-deep); box-shadow: 0 6px 16px -10px rgba(8, 40, 80, .5); transition: background-color .25s, transform .25s var(--ease); -webkit-tap-highlight-color: transparent; }
+.pc-pad button small { font-size: 9px; letter-spacing: .16em; font-weight: 600; color: var(--muted); }
+.pc-pad button:hover { background: rgba(255, 255, 255, .8); }
+.pc-pad button:active { background: rgba(8, 56, 104, .18); transform: scale(.95); transition-duration: 0s; }
+.pc-pad button:focus-visible { outline: 2px solid var(--navy); outline-offset: 3px; }
+.pc-pad .pc-del { background: none !important; border: 0; box-shadow: none; font-size: 14px; font-weight: 600; color: var(--muted); }
+.pc-busy .pc-dots i.on { animation: pc-pulse .7s ease-in-out infinite alternate; }
+@keyframes pc-pulse { to { opacity: .35; } }
+.pc-shake .pc-dots { animation: pc-shake .5s cubic-bezier(.36, .07, .19, .97); }
+@keyframes pc-shake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(4px); } 30%, 50%, 70% { transform: translateX(-7px); } 40%, 60% { transform: translateX(7px); } }
+.pc-done { opacity: 0; filter: blur(8px); transform: scale(.97); }
+.lock-foot { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 380px) { .pc { --key: 62px; } .pc-pad { gap: 12px 18px; } }
+@media (max-height: 680px) { .pc { --key: 58px; } .lock-card { padding-top: 22px; } }
