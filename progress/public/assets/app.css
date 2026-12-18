@@ -54,19 +54,20 @@ h1, h2, h3 { color: var(--navy); }
 /* ---------- layout ---------- */
 .main { max-width: 1280px; margin: 0 auto; padding: 18px 18px 80px; outline: none; }
 /* view header: dusk painting in its own rounded card; all text sits on navy glass so it always reads */
-.hero { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 220px; padding: 18px;
+.hero { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 250px; padding: 18px;
   margin-bottom: 16px; border-radius: 26px; overflow: hidden; isolation: isolate;
-  background: #5b6fa8 url('/assets/paint_dusk.jpg') center 30% / cover no-repeat; box-shadow: var(--card-shadow); }
-.hero-tx { max-width: 640px; padding: 20px 24px 22px; border-radius: 20px; color: #fff;
-  background: rgba(8, 30, 70, .46); border: 1px solid rgba(255, 255, 255, .22);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); }
-.hero .eyebrow { color: var(--warm-soft); }
-.hero h1 { margin: 6px 0 0; font-size: clamp(26px, 1.4rem + 1.5vw, 40px); font-weight: 800; letter-spacing: -.035em; line-height: 1.08; color: #fff; }
-.hero h1 em { font-style: italic; font-weight: 600; color: var(--warm-soft); }
-.hero p:not(.eyebrow) { margin: 8px 0 0; color: rgba(255, 255, 255, .92); font-size: 15px; }
-.hero .late-n { display: inline-block; background: #fbe3e0; color: var(--bad); font-weight: 700; padding: 0 8px; border-radius: 999px; }
+  background: #b9cbd6 url('/assets/paint_hero.jpg') 70% 24% / cover no-repeat; box-shadow: var(--card-shadow); }
+/* daylight painting (dam + geothermal); text sits on paper glass, as ieef.or.id does on light art */
+.hero-tx { max-width: 640px; padding: 20px 24px 22px; border-radius: 20px; color: var(--ink);
+  background: rgba(251, 248, 240, .82); border: 1px solid rgba(255, 255, 255, .85); box-shadow: 0 18px 40px -26px rgba(10, 30, 40, .55);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); }
+.hero .eyebrow { color: var(--teal-ink); }
+.hero h1 { margin: 6px 0 0; font-size: clamp(26px, 1.4rem + 1.5vw, 40px); font-weight: 800; letter-spacing: -.035em; line-height: 1.08; color: var(--navy); }
+.hero h1 em { font-style: italic; font-weight: 600; color: var(--warm-ink); }
+.hero p:not(.eyebrow) { margin: 8px 0 0; color: var(--ink); font-size: 15px; }
+.hero .late-n { display: inline-block; background: var(--bad-bg); color: var(--bad); font-weight: 700; padding: 0 8px; border-radius: 999px; }
 .hero-act { display: flex; gap: 8px; }
-.hero .btn.warm { box-shadow: 0 14px 30px -14px rgba(5, 20, 50, .7); }
+.hero .btn.warm { box-shadow: 0 14px 30px -14px rgba(5, 20, 50, .55); }
 @media (max-width: 640px) { .hero { min-height: 0; padding: 12px; padding-top: 90px; } .hero-tx { padding: 16px 18px; } .hero-act { width: 100%; } .hero-act .btn { flex: 1; } }
 
 .card { background: var(--card); border: 1px solid var(--card-edge); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
@@ -349,3 +350,4 @@ table.list .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
   .tasks li.done .t-title { transition: color .3s; }
   .here .av { animation: m-in .4s var(--ease-expo) both; }
 }
+@media (max-width: 640px) { .hero { background-position: 60% 58%; } }
