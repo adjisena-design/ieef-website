@@ -5,6 +5,7 @@
   "type": "module",
   "description": "IEEF progress board: Project, Hibah and Proposal, per-person keypad codes, live multi-user editing",
   "scripts": {
+    "build": "echo \"no build step: public/ is served as is\"",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node test/api.mjs"
