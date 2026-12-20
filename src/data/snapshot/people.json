@@ -214,5 +214,23 @@
   "also_expert": false,
   "expertise_en": null,
   "expertise_id": null
+ },
+ {
+  "slug": "iman-harymawan-se-mba-phd",
+  "name": "Prof. Iman Harymawan, S.E., MBA., Ph.D.",
+  "group": "researcher",
+  "role_en": "Professor of Accounting, Universitas Airlangga",
+  "role_id": "Guru Besar Akuntansi, Universitas Airlangga",
+  "bio_en": "Iman Harymawan is a Professor in the Department of Accounting, Faculty of Economics and Business, Universitas Airlangga. He heads the Center for Environmental, Social, and Governance Studies (CESGS) and serves as Director of Airlangga Global Engagement. He is Editor-in-Chief of the Asian Journal of Accounting Research and a Senior Fellow of the Centre for Governance and Sustainability at the National University of Singapore.\n\nHis research covers corporate governance, auditing, financial reporting and sustainability (ESG) accounting. He holds a Ph.D. from City University of Hong Kong, an MBA from National Cheng Kung University, and a bachelor's degree in accounting from Universitas Airlangga.",
+  "bio_id": "Iman Harymawan adalah Guru Besar di Departemen Akuntansi, Fakultas Ekonomi dan Bisnis, Universitas Airlangga. Ia memimpin Center for Environmental, Social, and Governance Studies (CESGS) dan menjabat Direktur Airlangga Global Engagement. Ia juga Editor-in-Chief Asian Journal of Accounting Research serta Senior Fellow di Centre for Governance and Sustainability, National University of Singapore.\n\nPenelitiannya mencakup tata kelola perusahaan, audit, pelaporan keuangan, dan akuntansi keberlanjutan (ESG). Ia meraih gelar Ph.D. dari City University of Hong Kong, MBA dari National Cheng Kung University, dan sarjana akuntansi dari Universitas Airlangga.",
+  "photo": "repo:migrated/people/iman-harymawan-se-mba-phd.webp",
+  "social_url": "https://www.linkedin.com/in/iman-harymawan/",
+  "sort": 14,
+  "published": true,
+  "layer": "advisory",
+  "layer_pos": 2,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  }
 ]
