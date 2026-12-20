@@ -232,5 +232,23 @@
   "also_expert": false,
   "expertise_en": null,
   "expertise_id": null
+ },
+ {
+  "slug": "kama-abdul-hakam-mpd",
+  "name": "Prof. Dr. H. Kama Abdul Hakam, M.Pd.",
+  "group": "researcher",
+  "role_en": "Professor of General and Character Education, Universitas Pendidikan Indonesia",
+  "role_id": "Guru Besar Pendidikan Umum dan Karakter, Universitas Pendidikan Indonesia",
+  "bio_en": "Kama Abdul Hakam is a Professor at the Graduate School of Universitas Pendidikan Indonesia (UPI), where he teaches in the master's programme in General and Character Education. His work covers values, moral and character education, civic education, and education for religious tolerance.\n\nHe studied civic education at IKIP Bandung, earning his bachelor's degree in 1980, and holds a master's degree in general education from IKIP Bandung (2000) and a doctorate in general and values education from UPI (2010).",
+  "bio_id": "Kama Abdul Hakam adalah Guru Besar di Sekolah Pascasarjana Universitas Pendidikan Indonesia (UPI) dan mengajar di Program Magister Pendidikan Umum dan Karakter. Bidang kajiannya meliputi pendidikan nilai, moral, dan karakter, pendidikan kewarganegaraan, serta pendidikan toleransi beragama.\n\nIa menempuh pendidikan kewarganegaraan di IKIP Bandung hingga meraih gelar sarjana pada 1980, kemudian gelar magister pendidikan umum dari IKIP Bandung (2000) dan doktor pendidikan umum dan nilai dari UPI (2010).",
+  "photo": "repo:migrated/people/kama-abdul-hakam-mpd.webp",
+  "social_url": "https://sps.upi.edu/puk/kama-abdul-hakam/",
+  "sort": 15,
+  "published": true,
+  "layer": "advisory",
+  "layer_pos": 1,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  }
 ]
