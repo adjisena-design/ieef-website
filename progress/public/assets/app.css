@@ -552,3 +552,11 @@ html.g-dragging, html.g-dragging * { cursor: ew-resize !important; user-select: 
   .rp-p i { display: block; height: 100%; }
   .rp-f { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 8pt; color: var(--muted); }
 }
+
+/* quick add at the foot of each Papan column */
+.kadd-b { display: flex; align-items: center; justify-content: center; height: 38px; border-radius: 12px; border: 1.5px dashed rgba(19, 40, 63, .18); background: transparent;
+  font-size: 13.5px; font-weight: 650; color: var(--muted); transition: background-color .25s, color .25s, border-color .25s; }
+.kadd-b:hover { background: #fff; color: var(--navy); border-color: rgba(8, 56, 104, .35); }
+.kadd { display: grid; gap: 8px; padding: 10px; border-radius: 14px; background: #fff; border: 1px solid rgba(19, 40, 63, .1); box-shadow: 0 14px 26px -20px rgba(10, 30, 40, .5); }
+.kadd .inp { height: 38px; font-size: 14px; }
+.kadd-a { display: flex; gap: 6px; }

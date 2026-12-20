@@ -284,7 +284,7 @@ export class Board extends DurableObject {
       const title = line(b.title, 200);
       if (!title) return json({ ok: false, error: 'input' }, 400);
       const item = {
-        id: newId(), layer: b.layer, title, status: LAYERS[b.layer][0], leader: line(b.leader, 80), pics: FIELDS.pics(b.pics || []),
+        id: newId(), layer: b.layer, title, status: LAYERS[b.layer].includes(b.status) ? b.status : LAYERS[b.layer][0], leader: line(b.leader, 80), pics: FIELDS.pics(b.pics || []),
         partner: '', scheme: '', value: null, start: '', due: isDate(b.due || '') ? b.due || '' : '', summary: '', link: '', progress: 0, priority: '',
         archived: false, tasks: {}, notes: {}, f: {}, created: stamp,
       };

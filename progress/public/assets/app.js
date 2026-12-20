@@ -179,6 +179,7 @@
     S.route = parse();
     if (S.route.name !== prev.name || S.route.layer !== prev.layer) S.filters = { q: '', status: '', person: '', archived: false };
     if (S.route.name !== 'layer') S.big = false;
+    S.adding = null;
     S.history = null; S.team = null;
     render(); window.scrollTo(0, 0); main.focus({ preventScroll: true });
     sync(true);
@@ -630,6 +631,15 @@
   main.addEventListener('submit', async (e) => {
     const f = e.target;
     e.preventDefault();
+    if (f.dataset.form === 'kadd') {
+      const inp = f.elements.title, title = inp.value.trim(), btn = $('button', f);
+      if (!title || btn.disabled) return;
+      btn.disabled = true;
+      const j = await op({ op: 'create', layer: S.route.layer, title, status: f.dataset.status });
+      btn.disabled = false;
+      if (j.ok) { const nf = $(`[data-key="kadd-${CSS.escape(f.dataset.status)}"] input`, main); if (nf) { nf.value = ''; nf.focus(); } toast(`${title} ditambahkan ke ${f.dataset.status}`); }
+      return;
+    }
     const it = S.items.get(S.route.id);
     if (!it) return;
     const v = Object.fromEntries(new FormData(f));
@@ -654,6 +664,8 @@
     if (act === 'new') newItemDialog(b.dataset.layer || 'project');
     else if (act === 'seg') { S.lview = b.dataset.v; try { localStorage.setItem('ieef-lview', S.lview); } catch (x) {} render(); }
     else if (act === 'big') toggleBig();
+    else if (act === 'kadd') { S.adding = b.dataset.v; render(); $(`[data-key="kadd-${CSS.escape(b.dataset.v)}"] input`, main)?.focus(); }
+    else if (act === 'kadd-x') { S.adding = null; render(); }
     else if (act === 'pdf') printReport();
     else if (act === 'kmove') moveCard(b.dataset.id, +b.dataset.d);
     else if (act === 'tl-go') { if (!S.dragged) location.hash = '#/item/' + b.dataset.id; }
@@ -998,7 +1010,10 @@
     if (el && !reduced()) el.animate([{ opacity: 0, transform: 'translateY(14px) scale(.975)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }], { duration: 560, easing: 'cubic-bezier(.16,1,.3,1)' });
     if (!S.big && el) { const r = el.getBoundingClientRect(); if (r.top < 80 || r.top > innerHeight) scrollTo(0, r.top + scrollY - 100); }
   }
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.big && !$('#dlg[open]')) toggleBig(); });
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && S.adding && e.target.closest && e.target.closest('.kadd')) { S.adding = null; render(); return; }
+    if (e.key === 'Escape' && S.big && !$('#dlg[open]')) toggleBig();
+  });
 
   // ---------- Papan: one column per status; hold and drag a card to change its status ----------
   const card = (i) => {
@@ -1017,7 +1032,10 @@
     for (const i of list) (by[i.status] || (by[i.status] = [])).push(i);
     return scrollBox(`<div class="kans" style="--n:${cols.length}">${cols.map((s) => `<div class="kan" data-key="kan-${esc(s)}" data-status="${esc(s)}">
         <div class="kan-h">${pill(s)}<em>${odo(by[s].length)}</em></div>
-        ${by[s].map(card).join('')}${by[s].length ? '' : '<p class="kan-none">Kosong</p>'}
+        ${by[s].map(card).join('')}${by[s].length || S.adding === s ? '' : '<p class="kan-none">Kosong</p>'}
+        ${canEdit() ? (S.adding === s
+          ? `<form class="kadd" data-form="kadd" data-status="${esc(s)}" data-key="kadd-${esc(s)}" data-enter><input class="inp" name="title" required maxlength="200" placeholder="Judul ${esc(LAYER[k].one)} baru" data-draft="kadd" aria-label="Judul ${esc(LAYER[k].one)} baru, status ${esc(s)}"><div class="kadd-a"><button class="btn sm primary">Tambah</button><button type="button" class="btn sm ghost" data-act="kadd-x">Batal</button></div></form>`
+          : `<button type="button" class="kadd-b" data-act="kadd" data-v="${esc(s)}" data-key="kaddb-${esc(s)}">+ Tambah</button>`) : ''}
       </div>`).join('')}</div>`, 'board', ' data-key="v-board" data-enter');
   };
   async function setStatus(id, status) {
