@@ -8,8 +8,8 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/pjs.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/paint_hero.jpg" as="image">
-<link rel="stylesheet" href="/assets/base.css?v=3">
-<link rel="stylesheet" href="/assets/app.css?v=3">
+<link rel="stylesheet" href="/assets/base.css?v=4">
+<link rel="stylesheet" href="/assets/app.css?v=4">
 </head>
 <body>
 <header class="top">
@@ -25,6 +25,7 @@
     </nav>
     <div class="who">
       <div class="here" id="here" aria-label="Sedang membuka dashboard"></div>
+      <button class="savest" id="savest" type="button" hidden></button>
       <button class="me" id="me" type="button" aria-haspopup="true" aria-expanded="false"></button>
     </div>
   </div>
@@ -33,6 +34,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg" class="dlg"></dialog>
 <noscript><p style="padding:40px;text-align:center">Dashboard ini memerlukan JavaScript.</p></noscript>
-<script src="/assets/app.js?v=3" defer></script>
+<script src="/assets/odometer.js?v=4" defer></script>
+<script src="/assets/app.js?v=4" defer></script>
 </body>
 </html>
