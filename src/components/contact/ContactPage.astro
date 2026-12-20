@@ -99,6 +99,8 @@ const SUPA_KEY = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? '';
   input, select, textarea { font: inherit; font-size: .96rem; color: var(--ink); width: 100%; padding: 13px 15px; border-radius: 12px;
     border: 1px solid rgba(19, 40, 63, .18); background: #fff; transition: border-color .2s, box-shadow .2s; }
   textarea { resize: vertical; min-height: 150px; }
+  select { appearance: none; -webkit-appearance: none; padding-right: 46px; cursor: pointer;
+    background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23083868' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 18px center / 14px 14px; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--teal-ink); box-shadow: 0 0 0 4px rgba(24, 144, 128, .15); }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
   .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-top: 4px; }
