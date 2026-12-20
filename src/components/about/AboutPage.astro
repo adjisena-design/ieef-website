@@ -85,7 +85,7 @@ const facts = [
                   </div>
                 ))}
               </div>
-            ) : <div class="grid">{l.people.map((p) => <PersonCard person={p} lang={lang} />)}</div>}
+            ) : <div class="grid">{l.people.map((p) => <PersonCard person={p} lang={lang} caption={l.key === 'expert' ? 'expertise' : 'role'} />)}</div>}
         </div>
       ))}
     </div>

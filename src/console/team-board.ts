@@ -2,7 +2,7 @@
 // layer menu. Each person is in one layer only. Nothing is written until "Save order".
 import { LAYERS, type LayerKey } from '../data/layers';
 
-export interface BoardPerson { id: string; name: string; role_en?: string | null; photo: string | null; published: boolean; layer?: LayerKey | null; layer_pos?: number }
+export interface BoardPerson { id: string; name: string; role_en?: string | null; photo: string | null; published: boolean; layer?: LayerKey | null; layer_pos?: number; also_expert?: boolean }
 interface Options {
   people: BoardPerson[];
   save: (layout: Record<LayerKey, string[]>) => Promise<boolean>;
@@ -124,7 +124,12 @@ export function teamBoard(opt: Options): HTMLElement {
       const s = el('section', 'board-layer'), hd = el('h2'), u = el('ul'), ids = layout[l.key];
       hd.append(el('span', 'board-n', String(n + 1)), document.createTextNode(l.en), el('span', 'count', String(ids.length)));
       u.dataset.layer = l.key; ids.forEach((id, i) => u.append(card(id, l.key, i, ids.length)));
-      s.append(hd, u, el('p', 'board-empty small muted', 'Empty. The website shows "To be announced".'));
+      s.append(hd);
+      if (l.key === 'expert') {                        // directors marked "Also list among Experts" (set in each person's form)
+        const also = layout.directors.map((id) => byId.get(id)!).filter((p) => p.also_expert);
+        if (also.length) s.append(el('p', 'small muted', `Also shown at the top of Experts, from the Board of Directors: ${also.map((p) => p.name.split(',')[0]).join('; ')}. Change this in each person's form ("Also list among Experts").`));
+      }
+      s.append(u, el('p', 'board-empty small muted', 'Empty. The website shows "To be announced".'));
       sections.append(s);
     });
     mark();
