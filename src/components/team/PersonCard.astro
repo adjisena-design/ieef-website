@@ -6,10 +6,11 @@ import { media } from '../../lib/media';
 import { href, type Lang } from '../../i18n/ui';
 import Icon from '../Icon.astro';
 
-interface Props { person: Person; lang: Lang; size?: 'normal' | 'large'; cta?: string }
-const { person, lang, size = 'normal', cta } = Astro.props;
+interface Props { person: Person; lang: Lang; size?: 'normal' | 'large'; cta?: string; caption?: 'role' | 'expertise' }
+const { person, lang, size = 'normal', cta, caption = 'role' } = Astro.props;
 const photo = media(person.photo);
-const role = pick(person, 'role', lang);
+// in Experts the caption is the field of expertise; a director listed there has it in expertise_*, others in role_*
+const role = (caption === 'expertise' && pick(person, 'expertise', lang)) || pick(person, 'role', lang);
 ---
 <a class:list={['person', size]} href={href(lang, `/team/${person.slug}`)}>
   <span class="ph">

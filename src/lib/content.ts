@@ -14,6 +14,8 @@ export type Person = {
   slug: string; name: string; layer?: LayerKey | null; layer_pos?: number;
   role_en: string | null; role_id: string | null; bio_en: string | null; bio_id: string | null;
   photo: string | null; social_url: string | null; sort: number; published: boolean;
+  /** A director also listed among the Experts (top of that layer, in Board order). */
+  also_expert?: boolean; expertise_en?: string | null; expertise_id?: string | null;
 };
 export type Publication = {
   kind: 'policy_brief' | 'research'; slug: string; title: string;
@@ -79,8 +81,12 @@ export const getPeople = async () => {
   const rank = (p: Person) => { const i = LAYERS.findIndex((l) => l.key === p.layer); return i < 0 ? 1e6 : i * 1e3 + (p.layer_pos ?? 0); };
   return (await table<Person>('people', 'sort.asc', snapPeople)).slice().sort((a, b) => rank(a) - rank(b));
 };
-export const inLayer = (people: Person[], key: LayerKey) =>
-  people.filter((p) => p.layer === key).sort((a, b) => (a.layer_pos ?? 0) - (b.layer_pos ?? 0));
+const byPos = (a: Person, b: Person) => (a.layer_pos ?? 0) - (b.layer_pos ?? 0);
+/** People in a layer, in order. Experts also lists the directors marked also_expert, first, in Board order. */
+export const inLayer = (people: Person[], key: LayerKey) => {
+  const own = people.filter((p) => p.layer === key).sort(byPos);
+  return key === 'expert' ? [...people.filter((p) => p.layer === 'directors' && p.also_expert).sort(byPos), ...own] : own;
+};
 export const getPublications = () => table<Publication>('publications', 'sort.asc', snapPublications);
 export const getNews = async () =>
   (await table<News>('news', 'date.desc', snapNews)).slice().sort((a, b) => b.date.localeCompare(a.date));

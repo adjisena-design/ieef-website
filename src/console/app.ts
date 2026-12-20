@@ -337,7 +337,7 @@ async function renderEntity(main: HTMLElement, ent: Entity) {
     if (arrange) {
       const { teamBoard } = await import('./team-board');
       main.append(teamBoard({
-        people: rows.map((r) => ({ id: r.id, name: r.name, role_en: r.role_en, photo: mediaUrl(r.photo), published: r.published !== false, layer: r.layer, layer_pos: r.layer_pos })),
+        people: rows.map((r) => ({ id: r.id, name: r.name, role_en: r.role_en, photo: mediaUrl(r.photo), published: r.published !== false, layer: r.layer, layer_pos: r.layer_pos, also_expert: !!r.also_expert })),
         open: async (id) => { if (await leaveOk()) openEditor(ent, rows.find((r) => r.id === id)!); },
         dirty: (on) => { unsaved = on; },
         save: async (layout) => {

@@ -12,14 +12,17 @@
   "sort": 1,
   "published": true,
   "layer": "directors",
-  "layer_pos": 1
+  "layer_pos": 1,
+  "also_expert": true,
+  "expertise_en": "Energy Economics, Finance and Electricity Policy",
+  "expertise_id": "Ekonomi Energi, Keuangan, dan Kebijakan Ketenagalistrikan"
  },
  {
   "slug": "yudo-anggoro-stmsmphd",
   "name": "Yudo Anggoro, S.T.,M.S.M.,Ph.D",
   "group": "researcher",
-  "role_en": "Director, Center for Policy and Public Management, SBM ITB",
-  "role_id": "Direktur, Center for Policy and Public Management, SBM ITB",
+  "role_en": "Public Policy, Energy Transition and Sustainable Investment",
+  "role_id": "Kebijakan Publik, Transisi Energi, dan Investasi Berkelanjutan",
   "bio_en": "Yudo Anggoro, Ph.D. is the Director of the Center for Policy and Public Management at the School of Business and Management, Institut Teknologi Bandung (SBM ITB), as well as an academic and policy strategist in public policy, energy transition, industrial competitiveness, and sustainable investment. He previously led the MBA Jakarta Campus at SBM ITB and initiated flagship programs such as the Energy Executive MBA (ENEMBA) and the Sustainability Executive MBA (STEMBA).\n\nHe has extensive experience in policy research, strategic consulting, and corporate governance. He currently serves as a member of the Risk Management and Business Development Committee at PT Perusahaan Gas Negara Tbk, and previously served as a member of the Audit and GCG Committee at PT Transportasi Jakarta. His engagements cover policy studies, energy transition, carbon markets, green steel decarbonization, electricity export, leadership development, and corporate strategy optimization.\n\nAs an academic, he actively produces international publications and policy briefs on corporate foresight, ESG policy, renewable energy, smart cities, public governance, and green transition strategies. He earned his Ph.D. in Public Policy from the University of North Carolina at Charlotte as a Fulbright Scholar, and has an academic background in Management Science and Industrial Engineering from Institut Teknologi Bandung. With his combination of academic experience, institutional leadership, policy research, and strategic advisory work, he actively contributes to strengthening public policy, industrial competitiveness, and sustainable transition in Indonesia.",
   "bio_id": "Yudo Anggoro, Ph.D. adalah Direktur Center for Policy and Public Management di Sekolah Bisnis dan Manajemen Institut Teknologi Bandung (SBM ITB), sekaligus akademisi dan ahli strategi kebijakan di bidang kebijakan publik, transisi energi, daya saing industri, dan investasi berkelanjutan. Ia sebelumnya memimpin MBA Kampus Jakarta SBM ITB dan menginisiasi program unggulan seperti Energy Executive MBA (ENEMBA) dan Sustainability Executive MBA (STEMBA).\n\nIa memiliki pengalaman luas dalam riset kebijakan, konsultasi strategis, dan tata kelola perusahaan. Saat ini ia menjabat sebagai anggota Komite Manajemen Risiko dan Pengembangan Usaha PT Perusahaan Gas Negara Tbk, dan sebelumnya menjabat sebagai anggota Komite Audit dan GCG PT Transportasi Jakarta. Penugasannya mencakup kajian kebijakan, transisi energi, pasar karbon, dekarbonisasi baja hijau, ekspor listrik, pengembangan kepemimpinan, dan optimalisasi strategi korporasi.\n\nSebagai akademisi, ia aktif menghasilkan publikasi internasional dan policy brief tentang corporate foresight, kebijakan ESG, energi terbarukan, kota cerdas, tata kelola publik, dan strategi transisi hijau. Ia meraih gelar Ph.D. di bidang Kebijakan Publik dari University of North Carolina at Charlotte sebagai penerima beasiswa Fulbright, dan berlatar belakang pendidikan Sains Manajemen serta Teknik Industri dari Institut Teknologi Bandung. Dengan perpaduan pengalaman akademik, kepemimpinan institusi, riset kebijakan, dan peran penasihat strategis, ia aktif berkontribusi memperkuat kebijakan publik, daya saing industri, dan transisi berkelanjutan di Indonesia.",
   "photo": "repo:migrated/people/yudo-anggoro-stmsmphd.webp",
@@ -27,7 +30,10 @@
   "sort": 2,
   "published": true,
   "layer": "expert",
-  "layer_pos": 1
+  "layer_pos": 1,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "dr-erman-a-sumirat-se-mbuss-csa-crp-cibcwm-ak",
@@ -42,14 +48,17 @@
   "sort": 3,
   "published": true,
   "layer": "expert",
-  "layer_pos": 2
+  "layer_pos": 2,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "atika-irawan-smn-msc-phd-cand",
   "name": "Atika Irawan, S.Mn., M.Sc., Ph.D (Cand.)",
   "group": "researcher",
-  "role_en": "Lecturer, SBM ITB: Finance and Islamic Finance",
-  "role_id": "Dosen SBM ITB: Keuangan dan Keuangan Syariah",
+  "role_en": "Finance and Islamic Finance",
+  "role_id": "Keuangan dan Keuangan Syariah",
   "bio_en": "Atika Irawan, S.Mn., M.Sc., Ph.D. (Cand.) is a lecturer at the School of Business and Management, Institut Teknologi Bandung (SBM ITB), and an academic in the fields of finance, Islamic finance, financial literacy, fintech, and business feasibility. She is also a Doctoral Candidate with expertise in the development of financial research and education.\n\nShe actively produces publications and research on Islamic banking efficiency, Islamic financing, fintech adoption, corporate social responsibility, financial literacy, and business feasibility studies. One of her notable achievements is being selected as Best Presenter at the Islamic Economic Society United Kingdom 2021 through her research on Islamic banking growth in Indonesia.\n\nShe earned her M.Sc. in Islamic Finance and Management from Durham University, United Kingdom, and her Bachelor’s Degree from SBM ITB with a concentration in Finance. She also holds several professional certifications, including Certified Business Analytic Professional, Certified in Islamic Capital Markets and Instruments, Certified Wealth Manager, and Qualified Wealth Planner. With her academic experience, publications, and professional certifications, she actively contributes to the development of financial research and education that is relevant to industry and society.",
   "bio_id": "Atika Irawan, S.Mn., M.Sc., Ph.D. (Cand.) adalah dosen Sekolah Bisnis dan Manajemen Institut Teknologi Bandung (SBM ITB) dan akademisi di bidang keuangan, keuangan syariah, literasi keuangan, teknologi finansial, dan kelayakan bisnis. Ia juga merupakan Kandidat Doktor dengan keahlian dalam pengembangan riset dan pendidikan keuangan.\n\nIa aktif menghasilkan publikasi dan riset tentang efisiensi perbankan syariah, pembiayaan syariah, adopsi teknologi finansial, tanggung jawab sosial perusahaan, literasi keuangan, dan studi kelayakan bisnis. Salah satu capaiannya adalah terpilih sebagai Best Presenter di Islamic Economic Society United Kingdom 2021 melalui risetnya tentang pertumbuhan perbankan syariah di Indonesia.\n\nIa meraih gelar M.Sc. di bidang Islamic Finance and Management dari Durham University, Inggris, dan gelar Sarjana dari SBM ITB dengan konsentrasi Keuangan. Ia juga memegang sejumlah sertifikasi profesional, antara lain Certified Business Analytic Professional, Certified in Islamic Capital Markets and Instruments, Certified Wealth Manager, dan Qualified Wealth Planner. Dengan pengalaman akademik, publikasi, dan sertifikasi profesionalnya, ia aktif berkontribusi dalam pengembangan riset dan pendidikan keuangan yang relevan bagi industri dan masyarakat.",
   "photo": "repo:migrated/people/atika-irawan-smn-msc-phd-cand.webp",
@@ -57,7 +66,10 @@
   "sort": 4,
   "published": true,
   "layer": "expert",
-  "layer_pos": 3
+  "layer_pos": 3,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "achmad-billy-zulqiyami-st-sh-mh-phd-cand",
@@ -72,7 +84,10 @@
   "sort": 5,
   "published": true,
   "layer": "expert",
-  "layer_pos": 4
+  "layer_pos": 4,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "alif-hijriah-ssi-msi",
@@ -87,14 +102,17 @@
   "sort": 6,
   "published": true,
   "layer": "expert",
-  "layer_pos": 5
+  "layer_pos": 5,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "nitha-pricillia-se-mm-phd-cand",
   "name": "Nitha Pricillia, S.E., M.M., Ph.D (Cand.)",
   "group": "researcher",
-  "role_en": "Program Director, CRMS Indonesia",
-  "role_id": "Program Director, CRMS Indonesia",
+  "role_en": "Director of Operations, IEEF",
+  "role_id": "Direktur Operasional, IEEF",
   "bio_en": "Nitha Pricillia is the Program Director of the Center for Risk Management and Sustainability (CRMS) Indonesia and a professional in risk management, governance, compliance, and sustainability. She previously served as Chief Operations Officer at Enterprise Risk Management Academy (ERMA) PTE LTD, Singapore, and is also active as an academic at Parahyangan Catholic University. Through her roles, she contributes to strengthening risk management practices, capacity building, professional certification, and the implementation of risk governance standards within organizations.\n\nAs both a practitioner and academic, she has experience in training, competency assessment, and research in governance, risk management, and compliance. She is a Certified Professional Trainer in Risk Management, a Certified Assessor for Risk Management Professional Certification, and holds the Enterprise Risk Management Certified Professional (ERMCP) and Qualified Risk Management Professional (QRMP) certifications. One of her notable achievements is receiving the Best Presentation Award at the International Call for Paper and Conference on Governance, Risk Management and Compliance (ICGRC) 2021.\n\nShe earned her Master in Management with a concentration in Risk Management from Parahyangan Catholic University with Cum Laude distinction, and a Bachelor in Economics from Padjadjaran University, also with Cum Laude distinction. She is currently pursuing her doctoral studies at Institut Teknologi Bandung. With her combination of professional experience, certifications, academic achievements, research contributions, and continuous academic development, she actively contributes to strengthening risk governance and organizational sustainability in Indonesia.",
   "bio_id": "Nitha Pricillia adalah Program Director Center for Risk Management and Sustainability (CRMS) Indonesia dan profesional di bidang manajemen risiko, tata kelola, kepatuhan, dan keberlanjutan. Ia sebelumnya menjabat sebagai Chief Operations Officer di Enterprise Risk Management Academy (ERMA) PTE LTD, Singapura, dan juga aktif sebagai akademisi di Universitas Katolik Parahyangan. Melalui peran-perannya, ia berkontribusi memperkuat praktik manajemen risiko, peningkatan kapasitas, sertifikasi profesi, dan penerapan standar tata kelola risiko di berbagai organisasi.\n\nSebagai praktisi sekaligus akademisi, ia berpengalaman dalam pelatihan, asesmen kompetensi, dan riset di bidang tata kelola, manajemen risiko, dan kepatuhan. Ia adalah Certified Professional Trainer in Risk Management, Certified Assessor untuk Sertifikasi Profesi Manajemen Risiko, serta memegang sertifikasi Enterprise Risk Management Certified Professional (ERMCP) dan Qualified Risk Management Professional (QRMP). Salah satu capaiannya adalah meraih Best Presentation Award pada International Call for Paper and Conference on Governance, Risk Management and Compliance (ICGRC) 2021.\n\nIa meraih gelar Magister Manajemen dengan konsentrasi Manajemen Risiko dari Universitas Katolik Parahyangan dengan predikat Cum Laude, serta Sarjana Ekonomi dari Universitas Padjadjaran, juga dengan predikat Cum Laude. Saat ini ia sedang menempuh studi doktoral di Institut Teknologi Bandung. Dengan perpaduan pengalaman profesional, sertifikasi, capaian akademik, kontribusi riset, dan pengembangan akademik yang berkelanjutan, ia aktif berkontribusi memperkuat tata kelola risiko dan keberlanjutan organisasi di Indonesia.",
   "photo": "repo:migrated/people/nitha-pricillia-se-mm-phd-cand.webp",
@@ -102,7 +120,10 @@
   "sort": 7,
   "published": true,
   "layer": "directors",
-  "layer_pos": 2
+  "layer_pos": 2,
+  "also_expert": true,
+  "expertise_en": "Risk Management, Governance and Sustainability",
+  "expertise_id": "Manajemen Risiko, Tata Kelola, dan Keberlanjutan"
  },
  {
   "slug": "khairil-insan-bintang-spd-mpd",
@@ -117,7 +138,10 @@
   "sort": 8,
   "published": true,
   "layer": "researcher",
-  "layer_pos": 1
+  "layer_pos": 1,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "sophia-roosma-hardeny-st-mba",
@@ -132,7 +156,10 @@
   "sort": 9,
   "published": true,
   "layer": "expert",
-  "layer_pos": 6
+  "layer_pos": 6,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "anisya-nurfitri-k-spd-msm",
@@ -147,7 +174,10 @@
   "sort": 10,
   "published": true,
   "layer": "management",
-  "layer_pos": 1
+  "layer_pos": 1,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "fadhil-nurilman-muhammad-sm-mba",
@@ -162,7 +192,10 @@
   "sort": 11,
   "published": true,
   "layer": "researcher",
-  "layer_pos": 3
+  "layer_pos": 3,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  },
  {
   "slug": "ihda-farhatun-nisak-spd-mm",
@@ -177,6 +210,9 @@
   "sort": 12,
   "published": true,
   "layer": "researcher",
-  "layer_pos": 2
+  "layer_pos": 2,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null
  }
 ]
