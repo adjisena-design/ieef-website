@@ -560,3 +560,46 @@ html.g-dragging, html.g-dragging * { cursor: ew-resize !important; user-select: 
 .kadd { display: grid; gap: 8px; padding: 10px; border-radius: 14px; background: #fff; border: 1px solid rgba(19, 40, 63, .1); box-shadow: 0 14px 26px -20px rgba(10, 30, 40, .5); }
 .kadd .inp { height: 38px; font-size: 14px; }
 .kadd-a { display: flex; gap: 6px; }
+
+/* ---------- glass refresh (Dec 2026): the frosted card from ieef.or.id/about-us ("Work with us") ----------
+   The page now sits on the IEEF forest painting, softly blurred and veiled so it never fights text,
+   and every card is paper glass over it: translucent, white edge, blur + saturate, soft lift. */
+:root {
+  --card: linear-gradient(160deg, rgba(255, 253, 247, .66), rgba(246, 250, 244, .5));
+  --card-edge: rgba(255, 255, 255, .78);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, .75) inset, 0 0 0 1px rgba(19, 60, 50, .05), 0 24px 44px -28px rgba(8, 40, 36, .5);
+  --glass-fx: blur(20px) saturate(1.45);
+  --fade: rgba(246, 249, 242, .92);
+}
+body { background: #cfe0d2; }
+body::before { content: ''; position: fixed; inset: -60px; z-index: -2; pointer-events: none;
+  background: #8fb39c url('/assets/paint_hero.jpg') 88% 62% / cover no-repeat; filter: blur(22px) saturate(1.15); }
+body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 10% 0%, rgba(246, 243, 232, .78), rgba(246, 243, 232, 0) 70%),
+    linear-gradient(180deg, rgba(240, 246, 238, .55), rgba(214, 234, 222, .35) 55%, rgba(196, 226, 214, .45)); }
+@media (max-width: 700px) { body::before { background-image: url('/assets/paint_mobile.jpg'); background-position: center 80%; } }
+
+.card, .menu { -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+.top-in { background: rgba(251, 250, 244, .62); }
+.dlg { background: linear-gradient(160deg, rgba(255, 253, 247, .9), rgba(244, 250, 245, .86)); -webkit-backdrop-filter: var(--glass-fx); backdrop-filter: var(--glass-fx); }
+.menu { background: linear-gradient(160deg, rgba(255, 253, 247, .9), rgba(244, 250, 245, .86)); }
+
+/* fresher green accents */
+.tabs .thumb { background: rgba(255, 255, 255, .92); box-shadow: 0 0 0 1px rgba(24, 144, 128, .18), 0 6px 14px -8px rgba(15, 116, 102, .45); }
+.tabs a[aria-current="page"] { color: var(--teal-ink); }
+.kan { background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); }
+.kan.over { background: rgba(24, 144, 128, .16); }
+.kc { background: rgba(255, 255, 255, .9); }
+table.list tbody tr:hover { background: rgba(230, 244, 238, .7); }
+
+/* edge fades and sticky timeline head now melt into glass instead of solid cream */
+.sview::after { background: linear-gradient(rgba(246, 249, 242, 0), var(--fade) 92%); }
+.sview::before { background: linear-gradient(90deg, rgba(246, 249, 242, 0), var(--fade)); }
+.tl-head { background: linear-gradient(var(--fade) 80%, rgba(246, 249, 242, 0)); }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --card: linear-gradient(160deg, #fffdf8, #f3f8f2); }
+}
+.listcard.big { background: linear-gradient(160deg, rgba(255, 253, 247, .94), rgba(244, 250, 245, .9)); }
+@media print { body::before, body::after { display: none; } body { background: #fff; } }
