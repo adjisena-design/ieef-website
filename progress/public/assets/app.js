@@ -282,6 +282,19 @@
   const arrow = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 
   // ----- overview -----
+
+  // layer icons (same drawings as the header tabs), used wherever a layer is named
+  const LIP = {
+    project: '<rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/>',
+    hibah: '<circle cx="12" cy="9" r="5"/><path d="M12 6.8v4.4M10.3 8h2.6a1 1 0 0 1 0 2h-1.8a1 1 0 0 0 0 2h2.6M8.5 13.2 7 20l5-2.5 5 2.5-1.5-6.8"/>',
+    proposal: '<path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>',
+  };
+  const lic = (k) => `<svg class="li li-${LIP[k] ? k : 'project'}" viewBox="0 0 24 24" aria-hidden="true">${LIP[k] || LIP.project}</svg>`;
+  // empty state: greyed sample rows so the card shows what will live there, then an icon, a line and a next step
+  const emptyState = ({ icon, title, text, cta = '', ghost = '' }) => `<div class="es">${ghost ? `<div class="es-ghost" aria-hidden="true" inert><span class="es-tag">Contoh</span>${ghost}</div>` : ''}
+    <div class="es-c"><span class="es-i">${icon}</span><div class="es-t"><b>${title}</b><p>${text}</p></div>${cta}</div></div>`;
+  const ghostRows = (rows) => `<ul class="due-list">${rows.map(([w, t, sm, k]) => `<li><span class="when">${w}</span><div class="what"><span class="gl">${k ? lic(k) : ''} ${t}</span><small>${sm}</small></div></li>`).join('')}</ul>`;
+  const GHOST_T = { project: [4, 6, 62, '12 Feb'], hibah: [2, 3, 45, '28 Jan'], proposal: [3, 5, 30, '5 Feb'] };
   const viewOverview = () => {
     const all = items().filter((i) => !i.archived);
     const h = new Date().getHours();
@@ -298,13 +311,17 @@
       for (const i of list) byStatus[i.status] = (byStatus[i.status] || 0) + 1;
       const order = (S.layers?.[k] || []).filter((s) => byStatus[s]);
       const next = act.filter((i) => i.due).sort((a, b) => a.due.localeCompare(b.due))[0];
-      return `<a class="card tile" href="#/${k}" data-key="tile-${k}">
-        <div class="row1"><h3><i class="dot ${k}"></i>${L.name}</h3><span class="more">Lihat semua ${arrow}</span></div>
-        <div class="big"><b>${odo(act.length)}</b><span>aktif dari ${odo(list.length)}</span></div>
+      return `<div class="card tile t-${k}${list.length ? '' : ' is-empty'}" data-href="#/${k}" data-key="tile-${k}">
+        <div class="row1"><h3>${lic(k)}${L.name}</h3><a class="more" href="#/${k}">Lihat semua ${arrow}</a></div>
+        ${list.length ? `<div class="big"><b>${odo(act.length)}</b><span>aktif dari ${odo(list.length)}</span></div>
         <div class="stat"><span><b>${act.length ? odo(avg) + '%' : '—'}</b>rata-rata progres</span><span><b>${next ? esc(fmtDate(next.due)) : '—'}</b>tenggat terdekat</span></div>
         ${list.length ? `<div class="mix" role="img" aria-label="${order.map((s) => `${s} ${byStatus[s]}`).join(', ')}">${order.map((s) => `<i style="flex:${byStatus[s]};background:${MIX_COLOR[STATUS_KIND[s] || 'idle']}" title="${esc(s)}: ${byStatus[s]}"></i>`).join('')}</div>
-        <div class="mixlegend">${order.map((s) => `<span><i style="background:${MIX_COLOR[STATUS_KIND[s] || 'idle']}"></i>${esc(s)} ${byStatus[s]}</span>`).join('')}</div>` : '<p class="empty" style="margin-top:10px">Belum ada data.</p>'}
-      </a>`;
+        <div class="mixlegend">${order.map((s) => `<span><i style="background:${MIX_COLOR[STATUS_KIND[s] || 'idle']}"></i>${esc(s)} ${byStatus[s]}</span>`).join('')}</div>` : ''}` : `
+        <div class="ghost-t" aria-hidden="true"><span class="es-tag">Contoh</span><div class="big"><b>${GHOST_T[k][0]}</b><span>aktif dari ${GHOST_T[k][1]}</span></div>
+          <div class="stat"><span><b>${GHOST_T[k][2]}%</b>rata-rata progres</span><span><b>${GHOST_T[k][3]}</b>tenggat terdekat</span></div>
+          <div class="mix"><i style="flex:3"></i><i style="flex:2"></i><i style="flex:1"></i></div></div>
+        <div class="tile-cta"><span>Belum ada ${L.name.toLowerCase()}.</span>${canEdit() ? `<button class="btn sm" data-act="new" data-layer="${k}">+ Tambah ${L.name}</button>` : ''}</div>`}
+      </div>`;
     }).join('');
 
     // deadlines: items and their open stages, next 30 days and overdue
@@ -318,24 +335,30 @@
       const d = days(x.due);
       const cls = d < 0 ? 'late' : d <= 7 ? 'soon' : '';
       return `<li data-key="dl-${esc(x.id)}-${esc(x.title)}" data-flip><span class="when ${cls}">${d < 0 ? `lewat ${-d} h` : d === 0 ? 'hari ini' : `${d} hari`}</span>
-        <div class="what"><a href="#/item/${x.id}"><i class="dot ${x.layer}"></i> ${esc(x.title)}</a><small>${esc(fmtDate(x.due))}${x.sub ? ' · ' + esc(x.sub) : ''}</small></div></li>`;
-    }).join('')}</ul>` : '<p class="empty">Tidak ada tenggat dalam 30 hari ke depan.</p>';
+        <div class="what"><a href="#/item/${x.id}">${lic(x.layer)} ${esc(x.title)}</a><small>${esc(fmtDate(x.due))}${x.sub ? ' · ' + esc(x.sub) : ''}</small></div></li>`;
+    }).join('')}</ul>` : emptyState({ icon: ICON.clock, title: 'Tidak ada tenggat dekat', text: 'Tenggat pekerjaan dan tahapan 30 hari ke depan muncul di sini.',
+      cta: canEdit() ? '<button class="btn sm" data-act="new">+ Pekerjaan</button>' : '',
+      ghost: ghostRows([['3 hari', 'Laporan akhir kajian transisi', '24 Des · TL: Dina', 'project'], ['9 hari', 'Proposal hibah energi bersih', '30 Des · PIC: Bagas', 'proposal']]) });
 
     const feed = S.log.slice(0, 40);
-    const feedHtml = feed.length ? `<ul class="feed">${feed.map(logLine).join('')}</ul>` : '<p class="empty">Belum ada aktivitas.</p>';
+    const feedHtml = feed.length ? `<ul class="feed">${feed.map(logLine).join('')}</ul>` : emptyState({ icon: ICON.pulse, title: 'Belum ada aktivitas', text: 'Setiap perubahan oleh tim tercatat di sini, lengkap dengan namanya.',
+      cta: '<a class="btn sm" href="#/tim">Lihat tim</a>',
+      ghost: `<ul class="feed"><li><span class="av gh"></span><div><b>Dina</b> mengubah progres di <span class="gl">${lic('project')} Kajian transisi</span><div class="t">5 menit lalu</div></div></li><li><span class="av gh"></span><div><b>Bagas</b> menambah tahapan di <span class="gl">${lic('hibah')} Hibah riset</span><div class="t">1 jam lalu</div></div></li></ul>` });
 
     return `${hero(`${greet}, ${esc(S.me?.name || '')}.`,
       `${open.length} pekerjaan berjalan${late ? ` · <span class="late-n">${late} lewat tenggat</span>` : ''}${S.presence.length ? ` · ${S.presence.length} orang lain sedang membuka dashboard` : ''}`,
       `${pdfBtn}${canEdit() ? `<button class="btn warm" data-act="new">+ Tambah pekerjaan</button>` : ''}`)}
       <div class="grid3">${tiles}</div>
-      <div class="grid2 collab">${postsCard()}<div class="stack">${agendaCard()}${myCard()}</div></div>
-      <div class="grid2">
-        <section class="card"><div class="card-h"><h2>Tenggat terdekat</h2><span class="muted" style="font-size:12.5px">30 hari ke depan</span></div>${scrollBox(dlHtml)}</section>
-        <section class="card"><div class="card-h"><h2>Aktivitas terbaru</h2><span class="muted" style="font-size:12.5px">langsung dari tim</span></div>${scrollBox(feedHtml)}</section>
+      <div class="grid2 collab">${postsCard()}${calCard()}</div>
+      <div class="grid3 trio">${myCard()}
+        <section class="card c-due"><div class="card-h"><h2>Tenggat terdekat</h2><span class="muted" style="font-size:12.5px">30 hari</span></div>${dl.length ? scrollBox(dlHtml) : dlHtml}</section>
+        <section class="card c-feed"><div class="card-h"><h2>Aktivitas terbaru</h2><span class="muted" style="font-size:12.5px">langsung dari tim</span></div>${feed.length ? scrollBox(feedHtml) : feedHtml}</section>
       </div>
-      <section class="card" style="margin-top:16px"><div class="card-h"><h2>Semua pekerjaan berjalan</h2></div><div class="card-b tscroll">${table(open.sort(byDue), true)}</div></section>`;
+      <section class="card c-all" style="margin-top:14px"><div class="card-h"><h2>Semua pekerjaan berjalan</h2>${open.length ? `<span class="muted" style="font-size:12.5px">${open.length} pekerjaan</span>` : ''}</div>${open.length ? `<div class="card-b tscroll">${table(open.sort(byDue), true)}</div>` : emptyState({ icon: ICON.case, title: 'Belum ada pekerjaan berjalan', text: 'Project, hibah, dan proposal yang aktif tampil di tabel ini.',
+        cta: canEdit() ? '<button class="btn sm primary" data-act="new">+ Tambah pekerjaan</button>' : '',
+        ghost: `<table class="list"><tbody><tr><td><span class="gl">${lic('project')} Kajian transisi energi daerah</span></td><td>Berjalan</td><td>62%</td><td>12 Feb</td></tr><tr><td><span class="gl">${lic('proposal')} Proposal hibah energi bersih</span></td><td>Penyusunan</td><td>30%</td><td>5 Feb</td></tr></tbody></table>` })}</section>`;
   };
-  const logLine = (l) => `<li data-key="log-${l.id}" data-enter>${av(l.who)}<div><b>${esc(l.who)}</b> ${esc(l.text)}${l.action === 'delete' ? ` <b>${esc(l.item_title)}</b>` : ` di <a href="#/item/${esc(l.item_id)}"><i class="dot ${esc(l.layer)}"></i> ${esc(l.item_title)}</a>`}<div class="t">${esc(ago(l.at))}</div></div></li>`;
+  const logLine = (l) => `<li data-key="log-${l.id}" data-enter>${av(l.who)}<div><b>${esc(l.who)}</b> ${esc(l.text)}${l.action === 'delete' ? ` <b>${esc(l.item_title)}</b>` : ` di <a href="#/item/${esc(l.item_id)}">${lic(esc(l.layer))} ${esc(l.item_title)}</a>`}<div class="t">${esc(ago(l.at))}</div></div></li>`;
   const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.title.localeCompare(b.title);
 
   const table = (list, showLayer) => {
@@ -346,7 +369,7 @@
         const dt = dueText(i.due, isClosed(i));
         const w = watchersOf(i.id);
         return `<tr data-go="${i.id}" data-key="row-${i.id}" data-flip data-flash="${i.id}" data-enter>
-          <td><a class="ttl" href="#/item/${i.id}">${showLayer ? `<i class="dot ${i.layer}" title="${L.name}"></i>` : ''}${esc(i.title)}${i.archived ? ' <span class="archived-tag">Arsip</span>' : ''}</a>
+          <td><a class="ttl" href="#/item/${i.id}">${showLayer ? `${lic(i.layer)}` : ''}${esc(i.title)}${i.archived ? ' <span class="archived-tag">Arsip</span>' : ''}</a>
             <div class="sub">${esc([i.partner, i.value != null ? rupiah(i.value) : ''].filter(Boolean).join(' · '))}${w.length ? ` <span class="live-tag">${esc(w.map((p) => p.name).join(', '))}</span>` : ''}</div></td>
           <td data-l="Team leader" class="lead">${esc(i.leader || '—')}</td>
           <td data-l="PIC"><div class="people">${(i.pics || []).map((p) => `<span>${esc(p)}</span>`).join('') || '<span class="muted" style="background:none">—</span>'}</div></td>
@@ -408,7 +431,7 @@
     <div class="detail">
       <div>
         <section class="card dhead" style="--c:${L.c}">
-          <span class="layer"><i class="dot ${it.layer}"></i>${L.name}${it.archived ? ' · <span class="archived-tag">Arsip</span>' : ''}</span>
+          <span class="layer">${lic(it.layer)}${L.name}${it.archived ? ' · <span class="archived-tag">Arsip</span>' : ''}</span>
           <textarea class="title-in" rows="1" data-key="${k('title')}" data-field="title" aria-label="Judul"${ro}>${esc(it.title)}</textarea>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px">${busy(it, 'title')}${stampOf(it, 'title')}</div>
           <div class="bigprog"><b>${odo(p)}%</b><div style="flex:1"><div class="bar"><i style="width:${p}%"></i></div>
@@ -695,10 +718,13 @@
   document.addEventListener('click', async (e) => {
     const row = e.target.closest('tr[data-go], .kc[data-go]');
     if (row && !e.target.closest('a,button,input') && !S.dragged) { location.hash = '#/item/' + row.dataset.go; return; }
+    const hr = e.target.closest('[data-href]');
+    if (hr && !e.target.closest('a,button,input,textarea,select')) { location.hash = hr.dataset.href; return; }
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const act = b.dataset.act;
     const it = S.items.get(S.route.id);
+    if (act === 'post-focus') { const ta = $('textarea[data-key="post-in"]', main); ta?.focus(); ta?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (act === 'new') newItemDialog(b.dataset.layer || 'project');
     else if (act === 'seg') { S.lview = b.dataset.v; try { localStorage.setItem('ieef-lview', S.lview); } catch (x) {} render(); }
     else if (act === 'big') toggleBig();
@@ -1291,6 +1317,12 @@
     send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-3-7-7-1Z"/></svg>',
     left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
     right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+    flag: '<svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21V4.5M5.5 4.5h11l-2 4 2 4h-11"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-4.5 3.5v-3.5h0a1 1 0 0 1-1-1Z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12.5" r="8"/><path d="M12 8v4.8l3 1.8M9.5 2.8h5"/></svg>',
+    pulse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5h4l2.5-6 4.5 12 2.5-6H21"/></svg>',
+    task: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8.5 12.2 2.4 2.4 4.8-5"/></svg>',
+    case: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/></svg>',
   };
 
   const absorbCollab = (c) => {
@@ -1307,11 +1339,31 @@
     return `<li data-key="ev-${ev.id}" data-flip><button class="ev-b" data-act="ev-open" data-id="${ev.id}"><span class="when ${d <= 0 ? 'soon' : ''}">${esc(lab)}</span>
       <span class="what"><b>${esc(ev.title)}</b><small>${esc(evTime(ev))}${ev.place ? ' · ' + esc(ev.place) : ''}${who ? ' · ' + esc(who.length + ' orang') : ' · semua'}</small></span></button></li>`;
   };
-  const agendaCard = () => {
+  const MINI_W = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
+  const calCard = () => {
+    const base = S.calMonth || todayIso().slice(0, 7);
+    const [y, m] = base.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+    const t = todayIso();
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      if (i >= 35 && d.getMonth() !== m - 1) break;
+      const iso = isoOf(d.getTime());
+      const n = S.events.filter((e) => evOn(e, iso)).length;
+      const due = items().some((it) => !it.archived && !isClosed(it) && it.due === iso);
+      const can = n || canEdit();
+      cells.push(`<button class="mc-d${d.getMonth() !== m - 1 ? ' out' : ''}${iso === t ? ' today' : ''}${n ? ' has' : ''}" data-act="${n ? 'cal-day' : 'ev-new'}" data-day="${iso}"${can ? '' : ' disabled'} title="${esc(longDate(iso))}${n ? ` · ${n} agenda` : ''}${due ? ' · ada tenggat' : ''}"><span>${d.getDate()}</span>${n || due ? `<i class="mc-m">${n ? '<b></b>' : ''}${due ? '<b class="dl"></b>' : ''}</i>` : ''}</button>`);
+    }
     const list = upcoming(7);
-    return `<section class="card" data-key="agenda"><div class="card-h"><h2>Agenda 7 hari</h2><span class="card-a"><a class="more" href="#/kalender">Kalender ${arrow}</a>${canEdit() ? '<button class="btn sm" data-act="ev-new">+ Agenda</button>' : ''}</span></div>
-      ${list.length ? scrollBox(`<ul class="due-list ev-list">${list.map(evLine).join('')}</ul>`) : '<p class="empty">Belum ada agenda minggu ini.</p>'}</section>`;
+    return `<section class="card c-cal" data-key="agenda"><div class="card-h"><h2>Kalender</h2><span class="card-a"><a class="more" href="#/kalender">Buka ${arrow}</a>${canEdit() ? '<button class="btn sm" data-act="ev-new">+ Agenda</button>' : ''}</span></div>
+      <div class="mc-wrap"><div class="mini"><div class="mc-h"><b>${MON[m - 1]} ${y}</b><span><button class="ib" data-act="cal-go" data-d="-1" aria-label="Bulan sebelumnya">${ICON.left}</button><button class="ib" data-act="cal-go" data-d="1" aria-label="Bulan berikutnya">${ICON.right}</button></span></div>
+        <div class="mc-g">${MINI_W.map((w) => `<span class="mc-w">${w}</span>`).join('')}${cells.join('')}</div></div>
+        <div class="mc-list"><p class="mc-cap">7 hari ke depan</p>${list.length ? `<ul class="due-list ev-list">${list.slice(0, 5).map(evLine).join('')}</ul>${list.length > 5 ? `<a class="more sm" href="#/kalender">+${list.length - 5} agenda lagi</a>` : ''}`
+          : emptyState({ icon: ICON.cal, title: 'Minggu ini kosong', text: 'Agenda baru dikirim sebagai undangan ke email anggota.', cta: canEdit() ? '<button class="btn sm" data-act="ev-new">+ Tambah agenda</button>' : '',
+            ghost: '<ul class="due-list"><li><span class="when">Sen</span><div class="what"><span class="gl">Rapat mingguan riset</span><small>09.00–10.00 · semua</small></div></li><li><span class="when">Kam</span><div class="what"><span class="gl">Diskusi draf laporan</span><small>14.00 · 3 orang</small></div></li></ul>' })}</div></div></section>`;
   };
+  const agendaCard = calCard;
   // my work: items I lead or am PIC on, and open stages assigned to me
   const myWork = () => {
     const me = (S.me?.name || '').toLowerCase();
@@ -1327,11 +1379,13 @@
   };
   const myCard = () => {
     const list = myWork();
-    return `<section class="card" data-key="mine"><div class="card-h"><h2>Tugas saya</h2><span class="muted" style="font-size:12.5px">sebagai team leader atau PIC</span></div>
+    return `<section class="card c-mine" data-key="mine"><div class="card-h"><h2>Tugas saya</h2><span class="muted" style="font-size:12.5px">TL atau PIC</span></div>
       ${list.length ? scrollBox(`<ul class="due-list">${list.slice(0, 30).map((x) => { const d = x.due ? days(x.due) : null; const cls = d == null ? '' : d < 0 ? 'late' : d <= 7 ? 'soon' : '';
         return `<li data-key="my-${x.key}" data-flip><span class="when ${cls}">${d == null ? 'tanpa tenggat' : d < 0 ? `lewat ${-d} h` : d === 0 ? 'hari ini' : `${d} hari`}</span>
-          <div class="what"><a href="#/item/${x.id}"><i class="dot ${x.layer}"></i> ${esc(x.title)}</a><small>${esc(x.sub)}${x.due ? ' · ' + esc(fmtDate(x.due)) : ''}</small></div></li>`; }).join('')}</ul>`)
-        : `<p class="empty">Belum ada pekerjaan atas nama ${esc(S.me?.name || 'Anda')}. Nama Anda di kolom team leader, PIC, atau tahapan akan muncul di sini.</p>`}</section>`;
+          <div class="what"><a href="#/item/${x.id}">${lic(x.layer)} ${esc(x.title)}</a><small>${esc(x.sub)}${x.due ? ' · ' + esc(fmtDate(x.due)) : ''}</small></div></li>`; }).join('')}</ul>`)
+        : emptyState({ icon: ICON.task, title: 'Belum ada tugas untuk Anda', text: `Pekerjaan dengan nama ${esc(S.me?.name || 'Anda')} sebagai team leader, PIC, atau di tahapan muncul di sini.`,
+            cta: canEdit() ? '<button class="btn sm" data-act="new">+ Pekerjaan</button>' : '',
+            ghost: ghostRows([['5 hari', 'Draf bab 2 kajian', 'Tahapan · PIC', 'project'], ['12 hari', 'Anggaran proposal', 'Team leader', 'proposal']]) })}</section>`;
   };
   const postHtml = (p) => {
     const mine = p.by_id === S.me?.id || isAdmin();
@@ -1347,9 +1401,11 @@
   };
   const postsCard = () => {
     const list = [...S.posts].sort((a, b) => (b.pinned - a.pinned) || b.at.localeCompare(a.at));
-    return `<section class="card" data-key="posts"><div class="card-h"><h2>Kabar tim</h2><span class="muted" style="font-size:12.5px">pengumuman, kabar, dan pertanyaan untuk semua</span></div>
-      ${canEdit() ? `<form class="compose" data-form="post"><textarea class="inp" name="text" rows="2" maxlength="2000" placeholder="Tulis kabar untuk tim… (sebut seseorang dengan @nama)" data-key="post-in"></textarea><button class="btn primary" title="Kirim">${ICON.send}Kirim</button></form>` : ''}
-      ${list.length ? scrollBox(`<ul class="posts">${list.map(postHtml).join('')}</ul>`) : '<p class="empty">Belum ada kabar. Tulis yang pertama.</p>'}</section>`;
+    return `<section class="card c-posts" data-key="posts"><div class="card-h"><h2>Kabar tim</h2><span class="muted" style="font-size:12.5px">pengumuman dan pertanyaan untuk semua</span></div>
+      ${canEdit() ? `<form class="compose" data-form="post"><textarea class="inp" name="text" rows="2" maxlength="2000" placeholder="Tulis kabar untuk tim…" data-key="post-in"></textarea><div class="compose-f"><span class="muted">Sebut seseorang dengan <b>@nama</b></span><button class="btn primary" title="Kirim">${ICON.send}Kirim</button></div></form>` : ''}
+      ${list.length ? scrollBox(`<ul class="posts">${list.map(postHtml).join('')}</ul>`) : emptyState({ icon: ICON.chat, title: 'Belum ada kabar', text: 'Bagikan pengumuman, kabar lapangan, atau tanya tim di sini.',
+        cta: canEdit() ? '<button class="btn sm" data-act="post-focus">Tulis kabar pertama</button>' : '',
+        ghost: `<ul class="posts"><li class="post"><div class="post-h"><span class="av gh"></span><div><b>Dina</b><small>2 jam lalu</small></div></div><p class="post-t">Rapat mingguan pindah ke Kamis pukul 14.00, ruang diskusi lantai 2.</p></li></ul>` })}</section>`;
   };
 
   // ----- calendar view -----
@@ -1368,7 +1424,7 @@
         <button class="cal-n" data-act="ev-new" data-day="${iso}" ${canEdit() ? '' : 'disabled'} title="${canEdit() ? 'Tambah agenda ' + esc(longDate(iso)) : ''}">${d.getDate()}</button>
         ${evs.slice(0, 3).map((e) => `<button class="cal-e${e.audience === 'some' ? ' some' : ''}" data-act="ev-open" data-id="${e.id}" title="${esc(e.title)}">${e.all_day || e.day !== iso ? '' : `<i>${esc(e.start)}</i>`}${esc(e.title)}</button>`).join('')}
         ${evs.length > 3 ? `<button class="cal-more" data-act="cal-day" data-day="${iso}">+${evs.length - 3} lagi</button>` : ''}
-        ${dl.map((it) => `<a class="cal-dl" href="#/item/${it.id}" title="Tenggat ${esc(it.title)}"><i class="dot ${it.layer}"></i>${esc(it.title)}</a>`).join('')}</div>`);
+        ${dl.map((it) => `<a class="cal-dl" href="#/item/${it.id}" title="Tenggat ${esc(it.title)}">${lic(it.layer)}${esc(it.title)}</a>`).join('')}</div>`);
     }
     const list = upcoming(60);
     return `${hero('Kalender tim', 'Agenda bersama. Setiap agenda baru dikirim sebagai undangan ke email anggota, untuk semua orang atau hanya yang dipilih.',
@@ -1377,7 +1433,7 @@
         <section class="card cal"><div class="cal-h"><h2>${MON[m - 1]} ${y}</h2>
           <div class="cal-nav"><button class="btn sm" data-act="cal-go" data-d="-1" aria-label="Bulan sebelumnya">${ICON.left}</button><button class="btn sm" data-act="cal-go" data-d="0">Hari ini</button><button class="btn sm" data-act="cal-go" data-d="1" aria-label="Bulan berikutnya">${ICON.right}</button></div></div>
           <div class="cal-g">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((w) => `<div class="cal-w">${w}</div>`).join('')}${cells.join('')}</div>
-          <p class="cal-key"><span><i class="k-all"></i>Untuk semua</span><span><i class="k-some"></i>Orang tertentu</span><span><i class="dot project"></i>Tenggat pekerjaan</span></p></section>
+          <p class="cal-key"><span><i class="k-all"></i>Untuk semua</span><span><i class="k-some"></i>Orang tertentu</span><span>${ICON.flag}Tenggat pekerjaan</span></p></section>
         <section class="card"><div class="card-h"><h2>Akan datang</h2><span class="muted" style="font-size:12.5px">60 hari</span></div>
           ${list.length ? scrollBox(`<ul class="due-list ev-list">${list.map(evLine).join('')}</ul>`) : '<p class="empty">Belum ada agenda.</p>'}</section>
       </div>`;
