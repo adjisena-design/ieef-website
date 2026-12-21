@@ -134,6 +134,8 @@ export const ENTITIES: Entity[] = [
       { key: 'expertise_en', label: 'Expertise (English)', type: 'text', pair: 'expertise', help: 'Shown under the role on the About page and the profile, for anyone. In Experts it replaces the role. Title Case, e.g. Energy Economics and Finance' },
       { key: 'expertise_id', label: 'Expertise (Bahasa Indonesia)', type: 'text', pair: 'expertise' },
       { key: 'photo', label: 'Portrait', type: 'image', folder: 'people', portrait: true, help: 'Any clear photo works: the IEEF background is added for you, and the head is fitted to the team size.' },
+      { key: 'summary_en', label: 'Board summary (English)', type: 'textarea', pair: 'summary', help: 'Board of Directors only: the short text beside the photo card on the About page. Leave empty to use the first two sentences of the biography.' },
+      { key: 'summary_id', label: 'Board summary (Bahasa Indonesia)', type: 'textarea', pair: 'summary' },
       { key: 'bio_en', label: 'Biography (English)', type: 'longtext', pair: 'bio' },
       { key: 'bio_id', label: 'Biography (Bahasa Indonesia)', type: 'longtext', pair: 'bio' },
       { key: 'social_url', label: 'LinkedIn or other profile link', type: 'url' },

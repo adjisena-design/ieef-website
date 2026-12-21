@@ -15,7 +15,9 @@
   "layer_pos": 1,
   "also_expert": true,
   "expertise_en": "Energy Economics, Finance and Electricity Policy",
-  "expertise_id": "Ekonomi Energi, Keuangan, dan Kebijakan Ketenagalistrikan"
+  "expertise_id": "Ekonomi Energi, Keuangan, dan Kebijakan Ketenagalistrikan",
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "yudo-anggoro-stmsmphd",
@@ -33,7 +35,9 @@
   "layer_pos": 1,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "dr-erman-a-sumirat-se-mbuss-csa-crp-cibcwm-ak",
@@ -51,7 +55,9 @@
   "layer_pos": 2,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "atika-irawan-smn-msc-phd-cand",
@@ -69,7 +75,9 @@
   "layer_pos": 3,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "achmad-billy-zulqiyami-st-sh-mh-phd-cand",
@@ -87,7 +95,9 @@
   "layer_pos": 4,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "alif-hijriah-ssi-msi",
@@ -105,7 +115,9 @@
   "layer_pos": 5,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "nitha-pricillia-se-mm-phd-cand",
@@ -123,7 +135,9 @@
   "layer_pos": 2,
   "also_expert": true,
   "expertise_en": "Risk Management, Governance and Sustainability",
-  "expertise_id": "Manajemen Risiko, Tata Kelola, dan Keberlanjutan"
+  "expertise_id": "Manajemen Risiko, Tata Kelola, dan Keberlanjutan",
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "khairil-insan-bintang-spd-mpd",
@@ -141,7 +155,9 @@
   "layer_pos": 1,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "sophia-roosma-hardeny-st-mba",
@@ -159,7 +175,9 @@
   "layer_pos": 6,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "anisya-nurfitri-k-spd-msm",
@@ -177,7 +195,9 @@
   "layer_pos": 1,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "fadhil-nurilman-muhammad-sm-mba",
@@ -195,7 +215,9 @@
   "layer_pos": 3,
   "also_expert": false,
   "expertise_en": "Economic Impact and Feasibility Studies",
-  "expertise_id": "Kajian Dampak Ekonomi dan Studi Kelayakan"
+  "expertise_id": "Kajian Dampak Ekonomi dan Studi Kelayakan",
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "ihda-farhatun-nisak-spd-mm",
@@ -213,7 +235,9 @@
   "layer_pos": 2,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "iman-harymawan-se-mba-phd",
@@ -231,7 +255,9 @@
   "layer_pos": 2,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "kama-abdul-hakam-mpd",
@@ -249,7 +275,9 @@
   "layer_pos": 1,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "raden-vivi-noviyanti-s-ak-m-ak",
@@ -267,7 +295,9 @@
   "layer_pos": 2,
   "also_expert": false,
   "expertise_en": null,
-  "expertise_id": null
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  },
  {
   "slug": "daffa-adjisena-m-b-a",
@@ -285,6 +315,8 @@
   "layer_pos": 4,
   "also_expert": false,
   "expertise_en": "Campaign & Project Management",
-  "expertise_id": "Manajemen Kampanye dan Proyek"
+  "expertise_id": "Manajemen Kampanye dan Proyek",
+  "summary_en": null,
+  "summary_id": null
  }
 ]
