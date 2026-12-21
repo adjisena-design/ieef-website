@@ -10,7 +10,10 @@ interface Props { person: Person; lang: Lang; size?: 'normal' | 'large'; cta?: s
 const { person, lang, size = 'normal', cta, caption = 'role' } = Astro.props;
 const photo = media(person.photo);
 // in Experts the caption is the field of expertise; a director listed there has it in expertise_*, others in role_*
-const role = (caption === 'expertise' && pick(person, 'expertise', lang)) || pick(person, 'role', lang);
+const expertise = pick(person, 'expertise', lang);
+const role = (caption === 'expertise' && expertise) || pick(person, 'role', lang);
+// elsewhere a member's expertise, when filled in, sits under their role (not on the large Board cards: directors show it in Experts)
+const field = caption === 'role' && size === 'normal' && expertise && expertise !== role ? expertise : null;
 ---
 <a class:list={['person', size]} href={href(lang, `/team/${person.slug}`)}>
   <span class="ph">
@@ -21,6 +24,7 @@ const role = (caption === 'expertise' && pick(person, 'expertise', lang)) || pic
   <span class="tx">
     <strong>{person.name}</strong>
     {role && <span class="role">{role}</span>}
+    {field && <span class="field">{field}</span>}
     {cta && <span class="go">{cta} <Icon name="arrow" size={16} /></span>}
   </span>
 </a>
@@ -34,6 +38,7 @@ const role = (caption === 'expertise' && pick(person, 'expertise', lang)) || pic
   .tx { display: grid; gap: 6px; padding: 18px 20px 20px; }
   strong { color: var(--navy); font-size: 1rem; line-height: 1.3; }
   .role { color: var(--muted); font-size: .86rem; line-height: 1.4; }
+  .field { color: var(--teal-ink); font-size: .82rem; font-weight: 600; line-height: 1.4; }
   .go { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--teal-ink); font-weight: 650; font-size: .88rem; }
   .large { flex-direction: row; }
   .large .ph { flex: 0 0 auto; width: min(320px, 46%); aspect-ratio: 4 / 5; }
@@ -43,7 +48,7 @@ const role = (caption === 'expertise' && pick(person, 'expertise', lang)) || pic
   @media (max-width: 640px) {
     .tx { padding: 14px 14px 16px; }
     strong { font-size: .92rem; }
-    .role { font-size: .78rem; }
+    .role { font-size: .78rem; } .field { font-size: .75rem; }
     .large { flex-direction: column; }
     .large .ph { width: 100%; }
     .large .tx { padding: 22px; }

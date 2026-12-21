@@ -131,7 +131,7 @@ export const ENTITIES: Entity[] = [
       { key: 'role_en', label: 'Role (English)', type: 'text', pair: 'role', help: 'Title Case, e.g. Research Associate. For Experts, write the field of expertise only, e.g. Energy Economics and Finance' },
       { key: 'role_id', label: 'Role (Bahasa Indonesia)', type: 'text', pair: 'role' },
       { key: 'also_expert', label: 'Also list among Experts', type: 'bool', help: 'For the Board of Directors: also shows this person at the top of Experts on the About page, with the expertise below as the caption.' },
-      { key: 'expertise_en', label: 'Expertise (English)', type: 'text', pair: 'expertise', help: 'Caption under the name in Experts, for a director listed there. Title Case, e.g. Energy Economics and Finance' },
+      { key: 'expertise_en', label: 'Expertise (English)', type: 'text', pair: 'expertise', help: 'Shown under the role on the About page and the profile, for anyone. In Experts it replaces the role. Title Case, e.g. Energy Economics and Finance' },
       { key: 'expertise_id', label: 'Expertise (Bahasa Indonesia)', type: 'text', pair: 'expertise' },
       { key: 'photo', label: 'Portrait', type: 'image', folder: 'people', portrait: true, help: 'Any clear photo works: the IEEF background is added for you, and the head is fitted to the team size.' },
       { key: 'bio_en', label: 'Biography (English)', type: 'longtext', pair: 'bio' },
