@@ -159,6 +159,7 @@ const NAV = () => [
 
 function renderShell() {
   clear(root);
+  rpc<any>('console_publish_status').then((st) => { autoOn = st.auto !== false; }).catch(() => {});
   const nav = h('nav', { class: 'side', 'aria-label': 'Console' },
     h('a', { class: 'brand', href: '/', target: '_blank', rel: 'noopener' }, h('img', { src: '/favicon.svg', alt: '', width: 30, height: 30 }), h('span', {}, 'IEEF ', h('b', {}, 'Console'))),
     h('ul', {}, NAV().map((n) => h('li', {}, h('button', { type: 'button', class: n.id === current ? 'on' : '', 'data-view': n.id, onClick: () => go(n.id) }, n.label, h('span', { class: 'count', 'data-count': n.id }))))),
@@ -215,6 +216,9 @@ const pageHead = (title: string, lede?: string, ...actions: Child[]) =>
   h('div', { class: 'page-head' }, h('div', {}, h('h1', {}, title), lede ? h('p', { class: 'muted' }, lede) : null), h('div', { class: 'actions' }, actions));
 
 // ---------------------------------------------------------------- overview + publish
+// automatic publishing (cms.auto_publish, pg_cron): on unless the owner switched it off
+let autoOn = true;
+const liveHint = () => (autoOn ? 'The website updates by itself in a few minutes.' : 'Press Publish on the Overview to update the website.');
 async function renderOverview(main: HTMLElement) {
   const [status, ...counts] = await Promise.all([
     rpc<any>('console_publish_status'),
@@ -232,7 +236,7 @@ async function renderOverview(main: HTMLElement) {
     h('h2', {}, 'How it works'),
     h('ol', {},
       h('li', {}, 'Edit or add items in the sections on the left. Saving stores them in the database straight away.'),
-      h('li', {}, can.edit() ? 'Press Publish when you are done. The website rebuilds with all saved changes and is usually live within 2–3 minutes.' : 'Your drafts go to an editor for review. Once approved and published, they appear on the website.'),
+      h('li', {}, can.edit() ? (autoOn ? 'The website rebuilds by itself about a minute after the last change to anything shown on the site, and is live 2–3 minutes later. Several edits in a row go out together. Publish now is only a backup.' : 'Press Publish when you are done. The website rebuilds with all saved changes and is usually live within 2–3 minutes.') : 'Your drafts go to an editor for review. Once approved, they appear on the website a few minutes later.'),
       h('li', {}, 'Turn off "Show on website" to hide an item without deleting it.'))));
   pollTimer = window.setInterval(async () => {
     if (current !== 'overview') return;
@@ -242,25 +246,26 @@ async function renderOverview(main: HTMLElement) {
 
 function renderPublish(box: HTMLElement, s: any) {
   clear(box);
+  autoOn = s.auto !== false;
   const BUILD_MIN = 3;
   const since = s.last_at ? (Date.now() - new Date(s.last_at).getTime()) / 60000 : Infinity;
   const cancelled = !!s.cancelled_at;
   const building = since < BUILD_MIN + 2 && !cancelled;
   const failed = s.last_response && s.last_response.status && s.last_response.status >= 300;
   box.append(h('div', { class: 'pub-text' },
-    h('h2', {}, 'Publish to the website'),
+    h('h2', {}, autoOn ? 'Website updates' : 'Publish to the website'),
     building
       ? h('p', {}, failed ? `The rebuild request was refused (HTTP ${s.last_response.status}). Ask the owner to check the deploy hook.`
-          : `Rebuild started ${ago(s.last_at)} by ${s.last_by ?? 'someone'}. The site is usually live about ${Math.max(1, Math.ceil(BUILD_MIN - since))} min from now.`)
+          : `Rebuild started ${ago(s.last_at)} ${s.last_auto ? `automatically after ${s.last_by ? s.last_by + "'s" : 'the latest'} changes` : `by ${s.last_by ?? 'someone'}`}. The site is usually live about ${Math.max(1, Math.ceil(BUILD_MIN - since))} min from now.`)
       : h('p', {}, s.pending_changes > 0
-          ? `${s.pending_changes} saved change${s.pending_changes === 1 ? '' : 's'} not yet on the website.`
+          ? `${s.pending_changes} saved change${s.pending_changes === 1 ? '' : 's'} not yet on the website.${autoOn && s.auto_at ? ` The website rebuilds by itself ${autoWhen(s.auto_at)}.` : ''}`
           : 'The website is up to date with the database.',
         cancelled && since < 60 ? h('span', { class: 'muted' }, ` Last rebuild was aborted ${ago(s.cancelled_at)}${s.cancelled_by ? ' by ' + s.cancelled_by : ''}.`)
-          : s.last_at ? h('span', { class: 'muted' }, ` Last published ${ago(s.last_at)}${s.last_by ? ' by ' + s.last_by : ''}.`) : null),
+          : s.last_at ? h('span', { class: 'muted' }, ` Last published ${ago(s.last_at)}${s.last_auto ? ' automatically' : s.last_by ? ' by ' + s.last_by : ''}.`) : null),
     s.pending_drafts > 0 ? h('p', { class: 'muted' }, `${s.pending_drafts} draft${s.pending_drafts === 1 ? '' : 's'} waiting for review.`) : null,
     building && !failed ? h('div', { class: 'bar' }, h('i', { style: `width:${Math.min(100, (since / BUILD_MIN) * 100)}%` })) : null));
   if (!can.edit()) return;
-  const btn = h('button', { type: 'button', class: 'btn primary', disabled: !s.configured || (building && since < 2) }, building ? 'Publish again' : 'Publish now');
+  const btn = h('button', { type: 'button', class: 'btn primary', disabled: !s.configured || (building && since < 2) }, building ? 'Publish again' : autoOn ? 'Publish now (backup)' : 'Publish now');
   btn.addEventListener('click', async () => {
     const ok = await confirmBox('Publish to the website?',
       `The website rebuilds with everything saved in the console${s.pending_changes ? ` (${s.pending_changes} change${s.pending_changes === 1 ? '' : 's'} not yet live)` : ''}. It usually takes 2–3 minutes, and you can abort it while it runs.`,
@@ -275,7 +280,7 @@ function renderPublish(box: HTMLElement, s: any) {
     const abort = h('button', { type: 'button', class: 'btn danger-ghost' }, 'Abort');
     abort.addEventListener('click', async () => {
       if (!s.abort_configured) return toast('Abort is not set up yet. The owner needs to add a Cloudflare API token in Website settings below.', 'err');
-      if (!(await confirmBox('Abort this rebuild?', 'The website stays exactly as it is now. Saved changes remain in the console and go live the next time someone publishes.', 'Abort rebuild'))) return;
+      if (!(await confirmBox('Abort this rebuild?', 'The website stays exactly as it is now. Saved changes remain in the console and go live with the next change or the next time someone presses Publish.', 'Abort rebuild'))) return;
       abort.disabled = true; abort.textContent = 'Aborting...';
       const { data, error } = await sb.functions.invoke('cancel-build', { method: 'POST' });
       if (error) {
@@ -293,11 +298,23 @@ function renderPublish(box: HTMLElement, s: any) {
   box.append(acts);
 }
 
+const autoWhen = (iso: string) => {
+  const min = Math.ceil((new Date(iso).getTime() - Date.now()) / 60000) + 1; // cron looks once a minute
+  return min <= 1 ? 'within a minute' : `in about ${min} minutes`;
+};
+
 function renderHookSettings(configured: boolean, abortConfigured: boolean) {
   const input = h('input', { type: 'url', placeholder: 'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/...', autocomplete: 'off', 'aria-label': 'Deploy hook URL' });
   const token = h('input', { type: 'password', placeholder: 'Cloudflare API token', autocomplete: 'off', 'aria-label': 'Cloudflare API token' });
+  const auto = h('input', { type: 'checkbox', checked: autoOn, 'aria-label': 'Update the website automatically' }) as HTMLInputElement;
+  auto.addEventListener('change', async () => {
+    try { await rpc('console_set_auto_publish', { p_on: auto.checked }); toast(auto.checked ? 'Automatic updates are on.' : 'Automatic updates are off. Use Publish now to update the website.'); go('overview'); }
+    catch (e: any) { toast(e.message, 'err'); auto.checked = !auto.checked; }
+  });
   return h('section', { class: 'card' },
     h('h2', {}, 'Website settings (owner only)'),
+    h('label', { class: 'check', style: 'display:flex;gap:10px;align-items:flex-start;margin-bottom:18px' }, auto,
+      h('span', {}, h('b', {}, 'Update the website automatically. '), h('span', { class: 'muted' }, 'About a minute after the last change to anything shown on the site, it rebuilds by itself. Hidden items and drafts waiting for review never go live.'))),
     h('p', { class: 'muted' }, configured ? 'Deploy hook: set. Paste a new one only if you replace it.' : 'Paste the Cloudflare deploy hook URL to enable the Publish button.'),
     h('div', { class: 'inline-form' }, input, h('button', { type: 'button', class: 'btn', onClick: async () => {
       try { await rpc('console_set_deploy_hook', { p_url: input.value.trim() }); toast('Deploy hook saved.'); go('overview'); }
@@ -341,7 +358,7 @@ async function renderEntity(main: HTMLElement, ent: Entity) {
         open: async (id) => { if (await leaveOk()) openEditor(ent, rows.find((r) => r.id === id)!); },
         dirty: (on) => { unsaved = on; },
         save: async (layout) => {
-          try { await rpc('console_team_layout', { p: layout }); toast('Order saved. Press Publish on the Overview to update the website.'); return true; }
+          try { await rpc('console_team_layout', { p: layout }); toast(`Order saved. ${liveHint()}`); return true; }
           catch (e: any) { toast(e.message, 'err'); return false; }
         },
       }));
@@ -387,7 +404,7 @@ function headlineButton(ent: Entity, r: Row, refresh: () => void) {
       if (r.published === false) return toast('Turn on "Show on website" for this version first.', 'err');
       const { error } = await sb.from(ent.key).update({ featured: true }).eq('id', r.id);
       if (error) return toast(tableErr(error), 'err');
-      toast('This version is now live; the previous one is kept. Press Publish to update the website.');
+      toast(`This version is now live; the previous one is kept. ${liveHint()}`);
       refresh();
     } }, 'Make live');
   }
@@ -399,8 +416,8 @@ function headlineButton(ent: Entity, r: Row, refresh: () => void) {
     const { error } = await sb.from(ent.key).update({ featured: !r.featured }).eq('id', r.id);
     if (error) return toast(tableErr(error), 'err');
     toast(r.featured
-      ? (ent.key === 'news' ? 'Unpinned. The newest article becomes the headline. Press Publish to update the website.' : 'Removed. Press Publish to update the website.')
-      : (exclusive ? 'New headline set; the previous one was unpinned. Press Publish to update the website.' : 'Highlighted. Press Publish to update the website.'));
+      ? (ent.key === 'news' ? `Unpinned. The newest article becomes the headline. ${liveHint()}` : `Removed. ${liveHint()}`)
+      : (exclusive ? `New headline set; the previous one was unpinned. ${liveHint()}` : `Highlighted. ${liveHint()}`));
     refresh();
   } }, label);
 }
@@ -549,7 +566,7 @@ function openEditor(ent: Entity, original: Row | null, defaults: Row = {}, draft
     if (!(await confirmBox(`Delete this ${ent.singular}?`, 'This removes it from the database permanently. To hide it but keep it, turn off "Show on website" instead.', 'Delete'))) return;
     const { error } = await sb.from(ent.key).delete().eq('id', original!.id);
     if (error) return toast(tableErr(error), 'err');
-    toast('Deleted. Press Publish to update the website.'); close(); go(ent.key);
+    toast(`Deleted. ${liveHint()}`); close(); go(ent.key);
   } }, 'Delete'));
   const path = !isNew && original?.published !== false ? ent.sitePath(original!) : null;
 
@@ -589,11 +606,11 @@ function openEditor(ent: Entity, original: Row | null, defaults: Row = {}, draft
         toast('Sent for review. An editor will check it before it goes live.');
       } else if (draft) {
         await rpc('console_draft_review', { p_id: draft.id, p_decision: 'approve', p_data: data, p_note: null });
-        toast('Draft approved and saved. Press Publish to update the website.');
+        toast(`Draft approved and saved. ${liveHint()}`);
       } else {
         const res = isNew ? await sb.from(ent.key).insert(data) : await sb.from(ent.key).update(data).eq('id', original!.id);
         if (res.error) throw new Error(tableErr(res.error));
-        toast(isNew && ent.key === 'people' ? 'Saved. Now place this person in a layer.' : 'Saved. Press Publish on the Overview to update the website.');
+        toast(isNew && ent.key === 'people' ? 'Saved. Now place this person in a layer.' : `Saved. ${liveHint()}`);
       }
       close();
       go(draft ? 'review' : ent.key);
@@ -613,7 +630,7 @@ async function renderReview(main: HTMLElement, status = 'pending') {
   const drafts = await rpc<any[]>('console_drafts', { p_status: status });
   clear(main);
   main.append(pageHead(can.edit() ? 'Review drafts' : 'My drafts',
-    can.edit() ? 'Drafts and suggested edits from contributors. Approve to save them into the website content, then Publish.' : 'Drafts you sent. Editors approve or return them with a note.'));
+    can.edit() ? `Drafts and suggested edits from contributors. Approving saves them into the website content${autoOn ? ', and the website updates by itself' : ', then Publish'}.` : 'Drafts you sent. Editors approve or return them with a note.'));
   main.append(h('div', { class: 'tabs' }, [['pending', 'Waiting'], ['approved', 'Approved'], ['rejected', 'Returned'], ['all', 'All']].map(([k, l]) =>
     h('button', { type: 'button', class: k === status ? 'on' : '', onClick: () => renderReview(main, k) }, l))));
   const list = h('div', { class: 'drafts' });
@@ -641,7 +658,7 @@ async function renderReview(main: HTMLElement, status = 'pending') {
       if (can.edit()) {
         acts.append(
           h('button', { type: 'button', class: 'btn primary', onClick: async () => {
-            try { await rpc('console_draft_review', { p_id: d.id, p_decision: 'approve' }); toast('Approved. Press Publish to update the website.'); renderReview(main, status); refreshCounts(); }
+            try { await rpc('console_draft_review', { p_id: d.id, p_decision: 'approve' }); toast(`Approved. ${liveHint()}`); renderReview(main, status); refreshCounts(); }
             catch (e: any) { toast(tableErr(e), 'err'); }
           } }, 'Approve'),
           h('button', { type: 'button', class: 'btn', onClick: () => openEditor(ent, originalRow, {}, d) }, 'Edit, then approve'),
@@ -717,7 +734,7 @@ const ACTION: Record<string, string> = {
   insert: 'added', update: 'edited', delete: 'deleted', sign_in: 'signed in', publish: 'published the website',
   code_created: 'created an access code for', code_revoked: 'revoked the code of', code_reinstated: 'reinstated the code of',
   code_edited: 'edited the code of', code_replaced: 'issued a new code for', code_deleted: 'deleted the code of',
-  draft_submitted: 'sent a draft:', draft_approved: 'approved a draft:', draft_rejected: 'returned a draft:', deploy_hook_set: 'updated the deploy hook', publish_cancelled: 'aborted the website rebuild', cf_token_set: 'updated the Cloudflare token',
+  draft_submitted: 'sent a draft:', draft_approved: 'approved a draft:', draft_rejected: 'returned a draft:', deploy_hook_set: 'updated the deploy hook', publish_cancelled: 'aborted the website rebuild', cf_token_set: 'updated the Cloudflare token', auto_publish: 'triggered an automatic website rebuild with their changes', auto_publish_set: 'changed automatic website updates',
 };
 async function renderActivity(main: HTMLElement) {
   const items = await rpc<any[]>('console_activity', { p_limit: 200 });

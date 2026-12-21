@@ -167,7 +167,7 @@ export const ENTITIES: Entity[] = [
         help: 'Export the deck as PDF (PowerPoint: File > Export > PDF; Canva: Share > Download > PDF Standard), up to 50 MB. The website shows the slides from this file and visitors download it.' },
       { key: 'released_on', label: 'Date', type: 'date', required: true, help: 'Shown on the website as "Updated ...".' },
       { key: 'pages', label: 'Number of slides', type: 'number', help: 'Optional. Shown next to the Download button.' },
-      { key: 'featured', label: 'Live on website', type: 'bool', help: 'The live version is the one shown on the home page. Turning this on switches off the previous live version; older versions stay here so you can switch back. Press Publish afterwards.' },
+      { key: 'featured', label: 'Live on website', type: 'bool', help: 'The live version is the one shown on the home page. Turning this on switches off the previous live version; older versions stay here so you can switch back. The website updates by itself a few minutes later.' },
       { key: 'note', label: 'Internal note', type: 'textarea', help: 'What changed in this version. Not shown on the website.' },
       published,
     ],
