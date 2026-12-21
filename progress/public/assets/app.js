@@ -1641,91 +1641,56 @@
   addEventListener('scroll', setCompact, { passive: true });
 
   // ----- PDF report: its own clean page in a hidden frame, so nothing from the app's layout can leak in -----
-  function printReport() {
-    const r = S.route;
-    const keys = r.name === 'layer' ? [r.layer] : Object.keys(LAYER);
-    const all = items().filter((i) => !i.archived);
-    const stamp = new Date().toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-    const KC = { idle: '#6b7280', go: '#24477e', wait: '#8a5a00', done: '#1f7a4d', bad: '#a3261f' };
-    const KB = { idle: '#eceae3', go: '#e3ecf8', wait: '#fbefd2', done: '#e2f2e8', bad: '#fbe3e0' };
-    const CL = { project: '#2d4aa0', hibah: '#189080', proposal: '#b4602a' };
-    const st = (s) => { const k = STATUS_KIND[s] || 'idle'; return `<span class="st" style="background:${KB[k]};color:${KC[k]}">${esc(s)}</span>`; };
-    const sum = keys.map((k) => {
-      const list = all.filter((i) => i.layer === k), act = list.filter((i) => !isClosed(i));
-      const avg = act.length ? Math.round(act.reduce((s, i) => s + progressOf(i), 0) / act.length) : 0;
-      const late = act.filter((i) => i.due && days(i.due) < 0).length;
-      return `<div class="t"><p><i style="background:${CL[k]}"></i>${LAYER[k].name}</p><b>${act.length}</b><small>aktif dari ${list.length} · rata-rata progres ${avg}%${late ? ` · <strong>${late} lewat tenggat</strong>` : ''}</small></div>`;
-    }).join('');
-    const sec = (k) => {
-      const list = all.filter((i) => i.layer === k).sort((a, b) => (isClosed(a) - isClosed(b)) || byDue(a, b));
-      return `<section><h2><i style="background:${CL[k]}"></i>${LAYER[k].name}<small>${list.length} pekerjaan</small></h2>
-        ${list.length ? `<table><thead><tr><th style="width:34%">Pekerjaan</th><th>Team leader</th><th>PIC</th><th>Status</th><th style="width:15%">Progres</th><th>Tenggat</th></tr></thead><tbody>
-        ${list.map((i) => { const p = progressOf(i), dt = dueText(i.due, isClosed(i)); return `<tr><td><b>${esc(i.title)}</b>${i.partner || i.value != null ? `<small>${esc([i.partner, i.value != null ? rupiah(i.value) : ''].filter(Boolean).join(' · '))}</small>` : ''}</td>
-          <td>${esc(i.leader || '—')}</td><td>${esc((i.pics || []).join(', ') || '—')}</td><td>${st(i.status)}</td>
-          <td><div class="bar"><span><i style="width:${p}%;background:${CL[k]}"></i></span>${p}%</div></td>
-          <td>${i.due ? esc(fmtDate(i.due)) : '—'}${dt.txt ? `<small class="${dt.cls}">${esc(dt.txt)}</small>` : ''}</td></tr>`; }).join('')}
-        </tbody></table>` : '<p class="none">Belum ada pekerjaan.</p>'}</section>`;
-    };
-    // what is coming: deadlines in 30 days and the team agenda in 14 days
-    const dl = [];
-    for (const i of all) {
-      if (isClosed(i) || (r.name === 'layer' && i.layer !== r.layer)) continue;
-      if (i.due && days(i.due) <= 30) dl.push({ due: i.due, t: i.title, s: LAYER[i.layer].name, c: CL[i.layer] });
-      for (const t of Object.values(i.tasks || {})) if (!t.done && t.due && days(t.due) <= 30) dl.push({ due: t.due, t: t.title, s: `Tahapan di ${i.title}${t.pic ? ' · PIC ' + t.pic : ''}`, c: CL[i.layer] });
-    }
-    dl.sort((a, b) => a.due.localeCompare(b.due));
-    const ag = upcoming(14);
-    const side = `<div class="two"><section><h2>Tenggat 30 hari</h2>${dl.length ? `<ul>${dl.slice(0, 14).map((x) => { const d = days(x.due); return `<li><span class="${d < 0 ? 'late' : d <= 7 ? 'soon' : ''}">${d < 0 ? `lewat ${-d} hari` : d === 0 ? 'hari ini' : `${d} hari lagi`}</span><div><b><i style="background:${x.c}"></i>${esc(x.t)}</b><small>${esc(fmtDate(x.due))} · ${esc(x.s)}</small></div></li>`; }).join('')}</ul>` : '<p class="none">Tidak ada tenggat dalam 30 hari.</p>'}</section>
-      <section><h2>Agenda 14 hari</h2>${ag.length ? `<ul>${ag.map((e) => `<li><span>${esc(new Date(e.day + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><div><b>${esc(e.title)}</b><small>${esc(evTime(e))}${e.place ? ' · ' + esc(e.place) : ''}</small></div></li>`).join('')}</ul>` : '<p class="none">Belum ada agenda.</p>'}</section></div>`;
-    const title = `Laporan Progres IEEF ${r.name === 'layer' ? LAYER[r.layer].name + ' ' : ''}${isoOf(Date.now())}`;
-    const css = `@font-face{font-family:PJS;src:url(${location.origin}/assets/pjs.woff2) format('woff2');font-weight:200 800}
-      @page{size:A4 landscape;margin:12mm 13mm 13mm}
-      *{box-sizing:border-box}html,body{margin:0;background:#fff}
-      body{font-family:PJS,'Plus Jakarta Sans',Arial,sans-serif;color:#13283f;font-size:9.5pt;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-      header{display:flex;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:2px solid #083868}
-      header img{height:34px;width:auto;display:block}
-      header .h{flex:1;min-width:0}header .e{margin:0;font-size:7.5pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0f7466}
-      header h1{margin:2px 0 0;font-size:17pt;line-height:1.15;letter-spacing:-.02em;color:#083868}
-      header .m{margin:0;text-align:right;font-size:8pt;color:#55606a;line-height:1.45;flex:none}
-      .sum{display:grid;grid-template-columns:repeat(${keys.length},1fr);gap:8px;margin:12px 0 4px}
-      .t{padding:9px 12px;border-radius:8px;background:#f4f7f5;border:1px solid #e3ebe6}
-      .t p{margin:0;display:flex;align-items:center;gap:6px;font-weight:700;color:#083868;font-size:9.5pt}
-      .t b{display:block;font-size:20pt;line-height:1.1;color:#083868;margin-top:2px}.t small{color:#55606a;font-size:8pt}.t strong{color:#a3261f}
-      i{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin-right:5px;vertical-align:1px}.t p i,h2 i{margin-right:0}
-      section{margin-top:12px}h2{display:flex;align-items:center;gap:7px;margin:0 0 5px;font-size:11.5pt;color:#083868}h2 small{font-size:8pt;color:#55606a;font-weight:600}
-      table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:left;font-size:7pt;letter-spacing:.08em;text-transform:uppercase;color:#55606a;padding:4px 6px;border-bottom:1px solid #c9ced3}
-      td{padding:5px 6px;border-bottom:1px solid #e5e7ea;vertical-align:top;font-size:8.8pt;overflow-wrap:anywhere}tr{break-inside:avoid}
-      td small{display:block;color:#55606a;font-size:7.8pt}small.late,span.late{color:#a3261f;font-weight:700}small.soon,span.soon{color:#8a5a00;font-weight:700}
-      .st{display:inline-block;padding:1px 7px;border-radius:99px;font-size:7.8pt;font-weight:700}
-      .bar{display:flex;align-items:center;gap:5px;white-space:nowrap}.bar span{flex:1;max-width:60px;height:5px;border-radius:3px;background:#e6e3da;overflow:hidden}.bar span i{display:block;height:100%;width:0;border-radius:0;margin:0}
-      .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two section{margin-top:10px}
-      ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:4px 0;border-bottom:1px solid #eceef0;break-inside:avoid}
-      li span{font-size:8pt;color:#55606a;font-weight:600}li b{display:flex;align-items:center;font-size:8.8pt}li small{display:block;color:#55606a;font-size:7.8pt}
-      .none{margin:0;color:#55606a;font-size:8.8pt}
-      footer{margin-top:12px;padding-top:6px;border-top:1px solid #e5e7ea;font-size:7.5pt;color:#55606a;display:flex;justify-content:space-between}`;
-    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>
-      <header><img src="${location.origin}/assets/logo.svg" alt="IEEF"><div class="h"><p class="e">Laporan progres</p><h1>${r.name === 'layer' ? LAYER[r.layer].name : 'Project, Hibah, dan Proposal'}</h1></div>
-        <p class="m">Institute for Energy, Economics, and Finance<br>Dicetak ${esc(stamp)} oleh ${esc(S.me?.name || '')}</p></header>
-      <div class="sum">${sum}</div>${side}${keys.map(sec).join('')}
-      <footer><span>progress.ieef.or.id</span><span>Data langsung dari dashboard saat dicetak</span></footer></body></html>`;
-    $('#rp-frame')?.remove();
-    const fr = document.createElement('iframe');
-    fr.id = 'rp-frame'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
-    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1123px;height:794px;border:0;opacity:0;pointer-events:none;z-index:-1';
-    document.body.appendChild(fr);
-    const doc = fr.contentDocument;
-    doc.open(); doc.write(html); doc.close();
-    const prevTitle = document.title;
-    document.title = title;
-    const go = async () => {
-      try { await Promise.race([doc.fonts ? doc.fonts.ready : null, wait(1500)]); } catch (e) {}
-      const img = doc.querySelector('img');
-      if (img && !img.complete) await new Promise((res) => { img.onload = img.onerror = res; setTimeout(res, 1500); });
-      fr.contentWindow.focus();
-      fr.contentWindow.print();
-      setTimeout(() => { document.title = prevTitle; }, 1000);
-    };
-    if (doc.readyState === 'complete') go(); else fr.addEventListener('load', go, { once: true });
+  // PDF report: the data is gathered here, report.js draws a real A4 PDF and downloads it (no print dialog)
+  let reportBusy = false;
+  async function printReport() {
+    if (reportBusy) return;
+    reportBusy = true;
+    const btn = $('[data-act="pdf"]'); btn?.classList.add('busy'); if (btn) btn.disabled = true;
+    try {
+      if (!window.IEEFReport) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/assets/report.js?v=13'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+      const r = S.route;
+      const keys = r.name === 'layer' ? [r.layer] : Object.keys(LAYER);
+      const all = items().filter((i) => !i.archived);
+      const KC = { idle: ['#46525e', '#eceae3'], go: ['#24477e', '#e3ecf8'], wait: ['#8a5a00', '#fbefd2'], done: ['#1f7a4d', '#e2f2e8'], bad: ['#a3261f', '#fbe3e0'] };
+      const CL = { project: '#2d4aa0', hibah: '#189080', proposal: '#b4602a' };
+      const layers = keys.map((k) => {
+        const list = all.filter((i) => i.layer === k).sort((a, b) => (isClosed(a) - isClosed(b)) || byDue(a, b));
+        const act = list.filter((i) => !isClosed(i));
+        const next = act.filter((i) => i.due).sort((a, b) => a.due.localeCompare(b.due))[0];
+        return { key: k, name: LAYER[k].name, total: list.length, active: act.length,
+          avg: act.length ? Math.round(act.reduce((s, i) => s + progressOf(i), 0) / act.length) : 0,
+          late: act.filter((i) => i.due && days(i.due) < 0).length, next: next ? fmtDate(next.due) : '',
+          items: list.map((i) => { const dt = dueText(i.due, isClosed(i)); return { title: i.title, sub: [i.partner, i.value != null ? rupiah(i.value) : ''].filter(Boolean).join(' · '),
+            pics: (i.pics || []).join(', '), leader: i.leader || '', status: i.status, kind: KC[STATUS_KIND[i.status] || 'idle'], progress: progressOf(i), closed: isClosed(i),
+            due: i.due ? fmtDate(i.due) : '', dueTxt: dt.txt || '', dueCls: dt.cls || '' }; }) };
+      });
+      const deadlines = [];
+      for (const i of all) {
+        if (isClosed(i) || !keys.includes(i.layer)) continue;
+        if (i.due && days(i.due) <= 30) deadlines.push({ due: i.due, layer: i.layer, title: i.title, sub: `${LAYER[i.layer].name} · ${fmtDate(i.due)}${i.leader ? ' · TL ' + i.leader : ''}` });
+        for (const t of Object.values(i.tasks || {})) if (!t.done && t.due && days(t.due) <= 30) deadlines.push({ due: t.due, layer: i.layer, title: t.title, sub: `Tahapan di ${i.title} · ${fmtDate(t.due)}${t.pic ? ' · PIC ' + t.pic : ''}` });
+      }
+      deadlines.sort((a, b) => a.due.localeCompare(b.due));
+      for (const d of deadlines) { const n = days(d.due); d.label = n < 0 ? `lewat ${-n} hari` : n === 0 ? 'hari ini' : `${n} hari lagi`; d.cls = n < 0 ? 'late' : n <= 7 ? 'soon' : 'plain'; }
+      const agenda = upcoming(14).map((e) => ({ day: new Date(e.day + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }),
+        title: e.title, sub: [evTime(e) + (e.all_day ? '' : ' WIB'), e.place, whoOf(e) ? whoOf(e).join(', ') : 'Untuk semua'].filter(Boolean).join(' · ') }));
+      const now = new Date();
+      const scope = r.name === 'layer' ? LAYER[r.layer].name : 'Project, Hibah, dan Proposal';
+      const icons = {};
+      for (const k of Object.keys(LAYER)) icons[k] = { paths: LIP[k], color: CL[k] };
+      icons.clock = { paths: '<circle cx="12" cy="12.5" r="8"/><path d="M12 8v4.8l3 1.8M9.5 2.8h5"/>', color: '#a35215' };
+      icons.cal = { paths: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', color: '#0f7466' };
+      await window.IEEFReport.download({
+        scope, layers, deadlines, agenda, icons, who: S.me?.name || '',
+        title: `Laporan Progres IEEF · ${scope}`,
+        stamp: now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+        filename: `Laporan Progres IEEF ${r.name === 'layer' ? LAYER[r.layer].name + ' ' : ''}${isoOf(Date.now())}.pdf`,
+      });
+      toast('PDF diunduh');
+    } catch (e) {
+      console.error(e); toast('PDF gagal dibuat. Coba lagi.', true);
+    } finally { reportBusy = false; btn?.classList.remove('busy'); if (btn) btn.disabled = false; }
   }
 
   // ----- @mention picker: typing @ in a post or reply lists the members (photo, name), arrows and Enter to pick -----
