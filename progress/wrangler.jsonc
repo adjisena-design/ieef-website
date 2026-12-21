@@ -28,5 +28,8 @@
   "routes": [{ "pattern": "progress.ieef.or.id", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // calendar invitations (src/collab.js). On the Workers Free plan Cloudflare delivers only to verified
+  // destination addresses in IEEF's Email Routing; others are reported back in the app as not delivered.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["alerts@notify.ieef.or.id"] }]
 }

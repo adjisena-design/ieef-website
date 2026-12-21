@@ -9,7 +9,7 @@
 <link rel="preload" href="/assets/pjs.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/paint_hero.jpg" as="image">
 <link rel="stylesheet" href="/assets/base.css?v=5">
-<link rel="stylesheet" href="/assets/app.css?v=9">
+<link rel="stylesheet" href="/assets/app.css?v=10">
 </head>
 <body>
 <header class="top">
@@ -17,11 +17,12 @@
     <a class="brand" href="#/"><img src="/assets/logo.svg" alt="IEEF"><span>Dashboard Progres</span></a>
     <nav class="tabs" aria-label="Bagian">
       <span class="thumb" aria-hidden="true"></span>
-      <a href="#/" data-tab="overview">Ringkasan</a>
-      <a href="#/project" data-tab="project"><i class="dot project"></i>Project</a>
-      <a href="#/hibah" data-tab="hibah"><i class="dot hibah"></i>Hibah</a>
-      <a href="#/proposal" data-tab="proposal"><i class="dot proposal"></i>Proposal</a>
-      <a href="#/tim" data-tab="tim">Tim &amp; Akses</a>
+      <a href="#/" data-tab="overview" title="Ringkasan"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg><span class="lb">Ringkasan</span></a>
+      <a href="#/project" data-tab="project" title="Project" class="t-project"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M3.5 12.5h17"/></svg><span class="lb">Project</span></a>
+      <a href="#/hibah" data-tab="hibah" title="Hibah" class="t-hibah"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M12 6.8v4.4M10.3 8h2.6a1 1 0 0 1 0 2h-1.8a1 1 0 0 0 0 2h2.6M8.5 13.2 7 20l5-2.5 5 2.5-1.5-6.8"/></svg><span class="lb">Hibah</span></a>
+      <a href="#/proposal" data-tab="proposal" title="Proposal" class="t-proposal"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8Z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/></svg><span class="lb">Proposal</span></a>
+      <a href="#/kalender" data-tab="kalender" title="Kalender"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".6"/><circle cx="12" cy="14.5" r=".6"/><circle cx="15.5" cy="14.5" r=".6"/></svg><span class="lb">Kalender</span></a>
+      <a href="#/tim" data-tab="tim" title="Tim &amp; Akses"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><circle cx="16.8" cy="9.5" r="2.6"/><path d="M15.5 14.4a4.6 4.6 0 0 1 5 5.1"/></svg><span class="lb">Tim &amp; Akses</span></a>
     </nav>
     <div class="who">
       <div class="here" id="here" aria-label="Sedang membuka dashboard"></div>
@@ -35,6 +36,6 @@
 <dialog id="dlg" class="dlg"></dialog>
 <noscript><p style="padding:40px;text-align:center">Dashboard ini memerlukan JavaScript.</p></noscript>
 <script src="/assets/odometer.js?v=5" defer></script>
-<script src="/assets/app.js?v=9" defer></script>
+<script src="/assets/app.js?v=10" defer></script>
 </body>
 </html>

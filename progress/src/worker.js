@@ -14,6 +14,7 @@
 // /assets/* and the favicons are public (they hold no data).
 
 import { DurableObject } from 'cloudflare:workers';
+import { calendarFile, mailInvites, isDay, isTime, isEmail, eventEndDay } from './collab.js';
 
 const IDLE_MIN_DEFAULT = 30; // minutes without activity before the board locks again
 const MAX_TRIES = 8; // wrong codes per IP...
@@ -121,6 +122,14 @@ export class Board extends DurableObject {
     `);
     // link to a person's biodata on ieef.or.id (team slug), for their photo
     try { this.sql.exec("ALTER TABLE members ADD COLUMN person TEXT DEFAULT ''"); } catch {}
+    // email for calendar invitations, and the secret token of each person's calendar feed
+    try { this.sql.exec("ALTER TABLE members ADD COLUMN email TEXT DEFAULT ''"); } catch {}
+    try { this.sql.exec("ALTER TABLE members ADD COLUMN feed TEXT DEFAULT ''"); } catch {}
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, data TEXT NOT NULL, deleted INTEGER DEFAULT 0, day TEXT);
+      CREATE TABLE IF NOT EXISTS posts (id TEXT PRIMARY KEY, data TEXT NOT NULL, deleted INTEGER DEFAULT 0, at TEXT);
+    `);
+    this.codeTries = new Map();
     if (!this.meta('salt')) this.setMeta('salt', randomHex(16));
     if (!this.meta('version')) this.setMeta('version', '0');
   }
@@ -180,8 +189,9 @@ export class Board extends DurableObject {
     const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
 
     if (path === 'login' && request.method === 'POST') return this.login(request, body);
+    if (url.pathname.startsWith('/cal/')) return this.feedIcs(url.pathname.slice(5).replace(/\.ics$/, ''));
 
-    const me = await this.who(request, path === 'op' || path === 'members' || (path === 'sync' && body.active));
+    const me = await this.who(request, ['op', 'members', 'cal', 'post', 'me'].includes(path) || (path === 'sync' && body.active));
     if (path === 'check') return json({ ok: !!me });
     if (!me) return json({ ok: false, error: 'locked' }, 401);
 
@@ -198,6 +208,9 @@ export class Board extends DurableObject {
     }
     if (path === 'history') return this.history(url.searchParams.get('item'));
     if (path === 'team') return this.team();
+    if (path === 'cal' && request.method === 'POST') return this.cal(me, body);
+    if (path === 'post' && request.method === 'POST') return this.post(me, body);
+    if (path === 'me') return this.account(me, request, body);
     if (path === 'members') return this.members(me, request, body);
     if (path === 'access') {
       if (RANK[me.role] < RANK.admin) return json({ ok: false, error: 'admin' }, 403);
@@ -257,6 +270,8 @@ export class Board extends DurableObject {
     if (!since || body.members) out.members = this.sql.exec('SELECT id, name, role, title, person, disabled FROM members ORDER BY created_at').toArray()
       .filter((m) => !m.disabled).map(({ id, name, role, title, person }) => ({ id, name, role, title, person }));
     if (!since) out.layers = LAYERS;
+    const cver = this.meta('cver') || '0';
+    if (String(body.cver ?? '') !== cver) out.collab = { cver, ...this.collabFor(me) };
     return json(out);
   }
 
@@ -412,8 +427,185 @@ export class Board extends DurableObject {
     return json({ ok: true, team: this.teamCache?.list || [] });
   }
 
+  // ---------- shared calendar and team announcements ----------
+  bumpCollab() { this.setMeta('cver', Date.now().toString(36) + randomHex(2)); }
+  canSee(ev, me) { return ev.audience !== 'some' || ev.created_by_id === me.id || (ev.attendees || []).includes(me.id); }
+  collabFor(me) {
+    const events = this.sql.exec('SELECT data FROM events WHERE deleted = 0 ORDER BY day').toArray().map((r) => JSON.parse(r.data)).filter((ev) => this.canSee(ev, me));
+    const posts = this.sql.exec('SELECT data FROM posts WHERE deleted = 0 ORDER BY at DESC LIMIT 80').toArray().map((r) => JSON.parse(r.data));
+    return { events, posts };
+  }
+  activeMembers() { return this.sql.exec('SELECT id, name, email FROM members WHERE disabled = 0').toArray(); }
+  // people an event goes to: everyone, or the chosen people plus whoever made it
+  recipientsOf(ev) {
+    const all = this.activeMembers();
+    return ev.audience === 'some' ? all.filter((m) => m.id === ev.created_by_id || (ev.attendees || []).includes(m.id)) : all;
+  }
+  async sendInvites(ev, people, opts) {
+    const withMail = people.filter((p) => isEmail(p.email));
+    const res = await mailInvites(this.env, ev, withMail, opts);
+    return { sent: res.filter((r) => r.ok).map((r) => r.name), failed: res.filter((r) => !r.ok).map((r) => ({ name: r.name, error: r.error })),
+      noEmail: people.filter((p) => !isEmail(p.email)).map((p) => p.name) };
+  }
+
+  async cal(me, b) {
+    if (RANK[me.role] < RANK.editor) return json({ ok: false, error: 'readonly' }, 403);
+    const memberIds = new Set(this.activeMembers().map((m) => m.id));
+    const clean = (src, base = {}) => {
+      const ev = { ...base };
+      ev.title = line(src.title, 200); if (!ev.title) return null;
+      ev.day = isDay(src.day) ? src.day : null; if (!ev.day) return null;
+      ev.end_day = isDay(src.end_day) && src.end_day >= ev.day ? src.end_day : '';
+      ev.all_day = !!src.all_day;
+      ev.start = ev.all_day ? '' : isTime(src.start) ? src.start : null;
+      if (ev.start === null) return null;
+      ev.end = ev.all_day ? '' : isTime(src.end) ? src.end : '';
+      if (!ev.all_day && ev.end && !ev.end_day && ev.end <= ev.start) ev.end = '';
+      ev.place = line(src.place, 160);
+      const link = line(src.link, 500); ev.link = /^https?:\/\//i.test(link) ? link : '';
+      ev.notes = str(src.notes, 2000);
+      ev.audience = src.audience === 'some' ? 'some' : 'all';
+      ev.attendees = ev.audience === 'some' ? [...new Set((Array.isArray(src.attendees) ? src.attendees : []).map(String).filter((id) => memberIds.has(id)))].slice(0, 60) : [];
+      return ev;
+    };
+    const at = new Date().toISOString();
+    const save = (ev, deleted = 0) => this.sql.exec('INSERT INTO events (id, data, deleted, day) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, deleted = excluded.deleted, day = excluded.day',
+      ev.id, JSON.stringify(ev), deleted, ev.day);
+    if (b.op === 'create') {
+      const ev = clean(b);
+      if (!ev) return json({ ok: false, error: 'input' }, 400);
+      Object.assign(ev, { id: newId(), seq: 0, created_by: me.name, created_by_id: me.id, created_at: at, updated_at: at });
+      save(ev); this.bumpCollab();
+      const mail = b.invite === false ? null : await this.sendInvites(ev, this.recipientsOf(ev), {});
+      return json({ ok: true, event: ev, mail });
+    }
+    const row = this.sql.exec('SELECT data FROM events WHERE id = ? AND deleted = 0', String(b.id || '')).toArray()[0];
+    if (!row) return json({ ok: false, error: 'not-found' }, 404);
+    const old = JSON.parse(row.data);
+    if (old.created_by_id !== me.id && RANK[me.role] < RANK.admin) return json({ ok: false, error: 'not-yours' }, 403);
+    if (b.op === 'edit') {
+      const ev = clean(b, old);
+      if (!ev) return json({ ok: false, error: 'input' }, 400);
+      ev.seq = (old.seq || 0) + 1; ev.updated_at = at; ev.updated_by = me.name;
+      save(ev); this.bumpCollab();
+      let mail = null;
+      if (b.invite !== false) {
+        const now = this.recipientsOf(ev), ids = new Set(now.map((p) => p.id));
+        mail = await this.sendInvites(ev, now, { changed: true });
+        const gone = this.recipientsOf(old).filter((p) => !ids.has(p.id));
+        if (gone.length) await this.sendInvites(ev, gone, { cancel: true });
+      }
+      return json({ ok: true, event: ev, mail });
+    }
+    if (b.op === 'delete') {
+      old.seq = (old.seq || 0) + 1;
+      save(old, 1); this.bumpCollab();
+      const mail = b.invite === false ? null : await this.sendInvites(old, this.recipientsOf(old), { cancel: true });
+      return json({ ok: true, mail });
+    }
+    return json({ ok: false, error: 'op' }, 400);
+  }
+
+  post(me, b) {
+    if (RANK[me.role] < RANK.editor) return json({ ok: false, error: 'readonly' }, 403);
+    const at = new Date().toISOString();
+    const save = (p, deleted = 0) => this.sql.exec('INSERT INTO posts (id, data, deleted, at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, deleted = excluded.deleted',
+      p.id, JSON.stringify(p), deleted, p.at);
+    if (b.op === 'create') {
+      const text = str(b.text, 2000).trim();
+      if (!text) return json({ ok: false, error: 'input' }, 400);
+      const p = { id: newId(), text, by: me.name, by_id: me.id, at, pinned: false, replies: [], seen: [me.id] };
+      save(p); this.bumpCollab();
+      return json({ ok: true, post: p });
+    }
+    const row = this.sql.exec('SELECT data FROM posts WHERE id = ? AND deleted = 0', String(b.id || '')).toArray()[0];
+    if (!row) return json({ ok: false, error: 'not-found' }, 404);
+    const p = JSON.parse(row.data);
+    const mine = p.by_id === me.id || RANK[me.role] >= RANK.admin;
+    if (b.op === 'reply') {
+      const text = str(b.text, 1000).trim();
+      if (!text) return json({ ok: false, error: 'input' }, 400);
+      p.replies = [...(p.replies || []), { id: newId(), text, by: me.name, by_id: me.id, at }].slice(-100);
+    } else if (b.op === 'unreply') {
+      const r = (p.replies || []).find((x) => x.id === b.reply);
+      if (!r || (r.by_id !== me.id && RANK[me.role] < RANK.admin)) return json({ ok: false, error: 'not-yours' }, 403);
+      p.replies = p.replies.filter((x) => x.id !== b.reply);
+    } else if (b.op === 'pin') {
+      if (!mine) return json({ ok: false, error: 'not-yours' }, 403);
+      p.pinned = !!b.pinned;
+    } else if (b.op === 'seen') {
+      if ((p.seen || []).includes(me.id)) return json({ ok: true });
+      p.seen = [...(p.seen || []), me.id];
+    } else if (b.op === 'delete') {
+      if (!mine) return json({ ok: false, error: 'not-yours' }, 403);
+      save(p, 1); this.bumpCollab();
+      return json({ ok: true });
+    } else return json({ ok: false, error: 'op' }, 400);
+    save(p); this.bumpCollab();
+    return json({ ok: true, post: p });
+  }
+
+  // a new 6-digit code: not weak, not someone else's -> { hash } or { error }
+  async checkNewCode(code, selfId) {
+    code = String(code || '');
+    if (!/^\d{6}$/.test(code)) return { error: 'code' };
+    if (/^(\d)\1{5}$/.test(code) || '0123456789'.includes(code) || '9876543210'.includes(code)) return { error: 'weak' };
+    const hash = await this.hashCode(code);
+    const used = this.sql.exec('SELECT id FROM members WHERE hash = ?', hash).toArray()[0];
+    if (used && used.id !== selfId) return { error: 'code-used' };
+    return { hash };
+  }
+
+  // "Akun saya": each person changes their own code and email, and gets their calendar feed
+  async account(me, request, b) {
+    const row = this.sql.exec('SELECT id, name, email, feed, hash FROM members WHERE id = ?', me.id).toArray()[0];
+    const view = () => { const r = this.sql.exec('SELECT email, feed FROM members WHERE id = ?', me.id).toArray()[0]; return { email: r.email || '', feed: r.feed || '' }; };
+    if (request.method === 'GET') return json({ ok: true, ...view() });
+    if (b.op === 'code') {
+      const t = this.codeTries.get(me.id);
+      const now = Date.now();
+      if (t && now - t.at < TRY_WINDOW && t.n >= 5) return json({ ok: false, error: 'wait' }, 429);
+      if (!/^\d{6}$/.test(String(b.current || '')) || (await this.hashCode(String(b.current))) !== row.hash) {
+        this.codeTries.set(me.id, t && now - t.at < TRY_WINDOW ? { n: t.n + 1, at: t.at } : { n: 1, at: now });
+        this.record('self-code-wrong', me, this.client(request));
+        return json({ ok: false, error: 'current' }, 400);
+      }
+      this.codeTries.delete(me.id);
+      const h = await this.checkNewCode(b.code, me.id);
+      if (h.error) return json({ ok: false, error: h.error }, 400);
+      this.sql.exec('UPDATE members SET hash = ? WHERE id = ?', h.hash, me.id);
+      // other devices of this person sign out; this one stays in
+      this.sql.exec('DELETE FROM sessions WHERE member_id = ? AND tok != ?', me.id, me.tokHash);
+      this.record('self-code', me, this.client(request));
+      return json({ ok: true, ...view() });
+    }
+    if (b.op === 'email') {
+      const e = line(b.email, 120).toLowerCase();
+      if (e && !isEmail(e)) return json({ ok: false, error: 'email' }, 400);
+      this.sql.exec('UPDATE members SET email = ? WHERE id = ?', e, me.id);
+      return json({ ok: true, ...view() });
+    }
+    if (b.op === 'feed') {
+      this.sql.exec('UPDATE members SET feed = ? WHERE id = ?', randomHex(20), me.id);
+      return json({ ok: true, ...view() });
+    }
+    return json({ ok: false, error: 'op' }, 400);
+  }
+
+  // A person's calendar feed (subscribe once in Google, Apple or Outlook Calendar). The token is the key.
+  feedIcs(token) {
+    if (!/^[a-f0-9]{40}$/.test(token || '')) return new Response('Not found', { status: 404 });
+    const m = this.sql.exec('SELECT id, name, role, disabled FROM members WHERE feed = ?', token).toArray()[0];
+    if (!m || m.disabled) return new Response('Not found', { status: 404 });
+    const events = this.sql.exec('SELECT data FROM events WHERE deleted = 0').toArray().map((r) => JSON.parse(r.data)).filter((ev) => this.canSee(ev, m));
+    return new Response(calendarFile(events, { name: 'Kalender IEEF' }), {
+      headers: { 'content-type': 'text/calendar; charset=utf-8', 'cache-control': 'no-store', 'content-disposition': 'inline; filename="kalender-ieef.ics"' },
+    });
+  }
+
   async members(me, request, b) {
-    const list = () => this.sql.exec('SELECT id, name, role, title, person, disabled, created_at, created_by, last_seen FROM members ORDER BY created_at').toArray();
+    const list = () => this.sql.exec('SELECT id, name, role, title, person, email, disabled, created_at, created_by, last_seen FROM members ORDER BY created_at').toArray()
+      .map((m) => (RANK[me.role] >= RANK.admin || m.id === me.id ? m : { ...m, email: m.email ? 'ada' : '' }));
     if (request.method === 'GET') return json({ ok: true, me, members: list() });
     if (RANK[me.role] < RANK.admin) return json({ ok: false, error: 'admin' }, 403);
     const target = b.id ? this.sql.exec('SELECT * FROM members WHERE id = ?', String(b.id)).toArray()[0] : null;
@@ -442,6 +634,7 @@ export class Board extends DurableObject {
       while (this.sql.exec('SELECT 1 FROM members WHERE id = ?', id).toArray().length) id += '-2';
       this.sql.exec('INSERT INTO members (id, name, role, title, person, hash, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         id, name, role && role !== 'owner' ? role : 'editor', line(b.title, 60), slugOf(b.person), h.hash, new Date().toISOString(), me.name);
+      if (isEmail(line(b.email, 120))) this.sql.exec('UPDATE members SET email = ? WHERE id = ?', line(b.email, 120).toLowerCase(), id);
       note(`member-add:${name}`);
     } else if (!target) {
       return json({ ok: false, error: 'input' }, 400);
@@ -459,6 +652,7 @@ export class Board extends DurableObject {
       const newRole = target.role === 'owner' ? 'owner' : role || target.role;
       this.sql.exec('UPDATE members SET name = ?, role = ?, title = ?, person = ? WHERE id = ?', name, newRole,
         b.title !== undefined ? line(b.title, 60) : target.title, b.person !== undefined ? slugOf(b.person) : (target.person || ''), target.id);
+      if (b.email !== undefined) { const e = line(b.email, 120).toLowerCase(); if (e && !isEmail(e)) return json({ ok: false, error: 'email' }, 400); this.sql.exec('UPDATE members SET email = ? WHERE id = ?', e, target.id); }
       note(`member-edit:${name}`);
     } else if (b.op === 'revoke' || b.op === 'restore') {
       if (target.role === 'owner' || target.id === me.id) return json({ ok: false, error: 'self' }, 400);
@@ -491,6 +685,7 @@ export default {
     const url = new URL(request.url);
     const board = env.BOARD.get(env.BOARD.idFromName('ieef'));
 
+    if (url.pathname.startsWith('/cal/') && request.method === 'GET') return withHeaders(await board.fetch(request));
     if (url.pathname.startsWith('/api/')) {
       // The API only answers its own pages, never a form or script on another site.
       if (request.method === 'POST') {

@@ -32,7 +32,7 @@
     route: { name: 'overview' }, filters: { q: '', status: '', person: '', archived: false }, history: null,
     active: true, timer: null, online: true, ready: false,
     lview: (() => { try { return localStorage.getItem('ieef-lview') || 'table'; } catch (e) { return 'table'; } })(),
-    big: false, flash: new Map(), bio: [],
+    big: false, flash: new Map(), bio: [], events: [], posts: [], cver: null, calMonth: null, openPost: null,
   };
 
   // ---------- helpers ----------
@@ -128,7 +128,7 @@
     const ae = document.activeElement;
     const ed = ae && ae.dataset && (ae.dataset.field || ae.dataset.tfield) ? ae.dataset.key || null : null;
     try {
-      const j = await api('sync', { since: S.version, view, editing: ed, active: S.active, members: S.route.name === 'tim' });
+      const j = await api('sync', { since: S.version, view, editing: ed, active: S.active, members: S.route.name === 'tim', cver: S.cver });
       S.active = false;
       if (!j.ok) throw new Error('sync');
       if (!S.online) { S.online = true; $('.offline')?.remove(); }
@@ -139,6 +139,7 @@
       if (j.log.length) { S.log = [...j.log, ...S.log].filter((l, i, a) => a.findIndex((x) => x.id === l.id) === i).sort((a, b) => b.id - a.id).slice(0, 300); changed = true; }
       if (j.members) { S.members = j.members; photoMemo.clear(); changed = true; }
       if (j.layers) S.layers = j.layers;
+      if (j.collab && absorbCollab(j.collab)) changed = true;
       const pres = JSON.stringify(j.presence.map((p) => [p.id, p.view, p.editing]));
       if (pres !== S._pres) { S._pres = pres; changed = true; }
       S.presence = j.presence;
@@ -201,6 +202,7 @@
     if (LAYER[a]) return { name: 'layer', layer: a };
     if (a === 'item' && b) return { name: 'item', id: b };
     if (a === 'tim') return { name: 'tim' };
+    if (a === 'kalender') return { name: 'kalender' };
     return { name: 'overview' };
   };
   addEventListener('hashchange', () => {
@@ -225,7 +227,7 @@
     const r = S.route;
     const fresh = S.drawn !== routeKey();
     S.drawn = routeKey();
-    const html = r.name === 'layer' ? viewLayer(r.layer) : r.name === 'item' ? viewItem(r.id) : r.name === 'tim' ? viewTeam() : viewOverview();
+    const html = r.name === 'layer' ? viewLayer(r.layer) : r.name === 'item' ? viewItem(r.id) : r.name === 'tim' ? viewTeam() : r.name === 'kalender' ? viewCalendar() : viewOverview();
     S.rendering = true;
     try {
       if (fresh) {
@@ -322,10 +324,11 @@
     const feed = S.log.slice(0, 40);
     const feedHtml = feed.length ? `<ul class="feed">${feed.map(logLine).join('')}</ul>` : '<p class="empty">Belum ada aktivitas.</p>';
 
-    return `${hero(`${greet}, <em>${esc(S.me?.name || '')}</em>.`,
+    return `${hero(`${greet}, ${esc(S.me?.name || '')}.`,
       `${open.length} pekerjaan berjalan${late ? ` · <span class="late-n">${late} lewat tenggat</span>` : ''}${S.presence.length ? ` · ${S.presence.length} orang lain sedang membuka dashboard` : ''}`,
       `${pdfBtn}${canEdit() ? `<button class="btn warm" data-act="new">+ Tambah pekerjaan</button>` : ''}`)}
       <div class="grid3">${tiles}</div>
+      <div class="grid2 collab">${postsCard()}<div class="stack">${agendaCard()}${myCard()}</div></div>
       <div class="grid2">
         <section class="card"><div class="card-h"><h2>Tenggat terdekat</h2><span class="muted" style="font-size:12.5px">30 hari ke depan</span></div>${scrollBox(dlHtml)}</section>
         <section class="card"><div class="card-h"><h2>Aktivitas terbaru</h2><span class="muted" style="font-size:12.5px">langsung dari tim</span></div>${scrollBox(feedHtml)}</section>
@@ -504,7 +507,7 @@
     const mem = T?.members;
     const live = new Set(S.presence.map((p) => p.id));
     const rows = mem ? mem.map((m) => `<tr class="${m.disabled ? 'off' : ''}" data-member="${esc(m.id)}">
-        <td><div style="display:flex;align-items:center;gap:10px">${av(m.name, live.has(m.id) || m.id === S.me.id)}<div><b>${esc(m.name)}</b>${m.title ? `<div class="muted" style="font-size:12.5px">${esc(m.title)}</div>` : ''}</div></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px">${av(m.name, live.has(m.id) || m.id === S.me.id)}<div><b>${esc(m.name)}</b>${m.title ? `<div class="muted" style="font-size:12.5px">${esc(m.title)}</div>` : ''}${isAdmin() ? `<div class="muted mail-l">${m.email ? esc(m.email) : 'belum ada email'}</div>` : ''}</div></div></td>
         <td><span class="role ${m.role}">${ROLE[m.role]}</span>${m.disabled ? ' <span class="ev bad">Dicabut</span>' : ''}</td>
         <td class="muted" style="font-size:13px">${m.id === S.me.id || live.has(m.id) ? '<span class="live-tag">Online</span>' : m.last_seen ? esc(ago(m.last_seen)) : 'Belum pernah masuk'}</td>
         <td>${isAdmin() && (m.role !== 'owner' || S.me.role === 'owner') ? `<div class="acts">
@@ -513,7 +516,7 @@
           ${m.role !== 'owner' ? (m.disabled ? '<button class="btn sm" data-act="m-restore">Pulihkan</button>' : `<button class="btn sm" data-act="m-signout">Keluarkan</button><button class="btn sm danger" data-act="m-revoke">Cabut akses</button>`) : ''}
         </div>` : ''}</td></tr>`).join('') : '';
     const acc = T?.access;
-    return `${hero('Tim &amp; <em>Akses</em>', 'Setiap orang punya kode 6 digit sendiri. Kode tidak pernah disimpan atau ditampilkan; hanya sidik acaknya.', isAdmin() ? '<button class="btn warm" data-act="m-add">+ Tambah anggota</button>' : '')}
+    return `${hero('Tim &amp; Akses', 'Setiap orang punya kode 6 digit sendiri. Kode tidak pernah disimpan atau ditampilkan; hanya sidik acaknya.', isAdmin() ? '<button class="btn warm" data-act="m-add">+ Tambah anggota</button>' : '')}
       <section class="card"><div class="card-b tscroll">${mem ? `<table class="members"><thead><tr><th>Nama</th><th>Peran</th><th>Terakhir aktif</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty">Memuat…</p>'}
         <p class="muted" style="font-size:12.5px;margin:14px 0 0"><b>Superadmin</b> dan <b>Admin</b>: kelola anggota, hapus pekerjaan, lihat log akses. <b>Editor</b>: tambah dan ubah pekerjaan. <b>Pemantau</b>: hanya melihat.</p></div></section>
       ${isAdmin() ? `<section class="card" style="margin-top:16px"><div class="card-h"><h2>Log akses</h2><span class="muted" style="font-size:12.5px">300 kejadian terakhir</span></div><div class="card-b tscroll">
@@ -550,7 +553,7 @@
       if (!/^(\d)\1{5}$/.test(c) && !'0123456789'.includes(c) && !'9876543210'.includes(c)) return c;
     }
   };
-  const ERR = { code: 'Kode harus 6 angka.', weak: 'Kode terlalu mudah ditebak (angka sama atau berurutan).', 'code-used': 'Kode ini sudah dipakai orang lain. Pilih kode lain.', 'name-used': 'Nama ini sudah ada.', name: 'Nama wajib diisi.', owner: 'Hanya pemilik yang bisa melakukan ini.', admin: 'Hanya admin yang bisa melakukan ini.' };
+  const ERR = { code: 'Kode harus 6 angka.', weak: 'Kode terlalu mudah ditebak (angka sama atau berurutan).', 'code-used': 'Kode ini sudah dipakai orang lain. Pilih kode lain.', 'name-used': 'Nama ini sudah ada.', name: 'Nama wajib diisi.', owner: 'Hanya Superadmin yang bisa melakukan ini.', email: 'Alamat email tidak valid.', admin: 'Hanya admin yang bisa melakukan ini.' };
   const memberOp = async (body) => {
     const j = await api('members', body);
     if (!j.ok) { toast(ERR[j.error] || 'Gagal menyimpan.', true); return false; }
@@ -720,10 +723,11 @@
       form(`<form method="dialog"><h2>Tambah anggota</h2>
         ${bioSelect('')}
         <label class="fld"><span class="lbl">Nama</span><input class="inp" name="name" required maxlength="40" placeholder="Nama panggilan"></label>
+        <label class="fld"><span class="lbl">Email (untuk undangan kalender, opsional)</span><input class="inp" type="email" name="email" maxlength="120" placeholder="nama@gmail.com"></label>
         <label class="fld"><span class="lbl">Jabatan (opsional)</span><input class="inp" name="title" maxlength="60" placeholder="mis. Peneliti, Direktur Eksekutif"></label>
         ${roleSelect('editor')}${codeField('Kode 6 digit')}
         <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">Tambah</button></div></form>`,
-      (v) => memberOp({ op: 'add', name: v.name, title: v.title, role: v.role, code: v.code, person: v.person || '' }));
+      (v) => memberOp({ op: 'add', name: v.name, title: v.title, role: v.role, code: v.code, person: v.person || '', email: v.email || '' }));
     } else if (act.startsWith('m-')) {
       const id = b.closest('[data-member]').dataset.member;
       const m = (S.team?.members || []).find((x) => x.id === id);
@@ -734,8 +738,9 @@
         <label class="fld"><span class="lbl">Nama</span><input class="inp" name="name" required maxlength="40" value="${esc(m.name)}"></label>
         <label class="fld"><span class="lbl">Jabatan</span><input class="inp" name="title" maxlength="60" value="${esc(m.title || '')}"></label>
         ${bioSelect(m.person, m.name)}
+        <label class="fld"><span class="lbl">Email (untuk undangan kalender)</span><input class="inp" type="email" name="email" maxlength="120" value="${esc(m.email && m.email !== 'ada' ? m.email : '')}" placeholder="nama@gmail.com"></label>
         ${m.role === 'owner' ? '' : roleSelect(m.role)}
-        <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">Simpan</button></div></form>`, (v) => memberOp({ op: 'edit', id, name: v.name, title: v.title, role: v.role, person: v.person || '' }));
+        <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">Simpan</button></div></form>`, (v) => memberOp({ op: 'edit', id, name: v.name, title: v.title, role: v.role, person: v.person || '', email: v.email || '' }));
       else if (act === 'm-revoke') { if (await confirmBox(`Cabut akses ${m.name}?`, 'Kodenya langsung tidak bisa dipakai dan sesinya di semua perangkat berakhir. Bisa dipulihkan lagi nanti.')) memberOp({ op: 'revoke', id }); }
       else if (act === 'm-restore') memberOp({ op: 'restore', id });
       else if (act === 'm-signout') { if (await memberOp({ op: 'signout', id })) toast(`${m.name} dikeluarkan dari semua perangkat`); }
@@ -763,7 +768,7 @@
     const r = e.currentTarget.getBoundingClientRect();
     document.body.insertAdjacentHTML('beforeend', `<div class="menu" style="top:${r.bottom + 8}px;right:${Math.max(12, innerWidth - r.right)}px">
       <div class="mh"><b>${esc(S.me.name)}</b><small>${esc(ROLE[S.me.role])}${S.me.title ? ' · ' + esc(S.me.title) : ''}</small></div>
-      <button data-m="team">Tim &amp; Akses</button><button data-m="lock">Kunci dashboard</button></div>`);
+      <button data-m="acct">Akun saya</button><button data-m="code">Ganti kode saya</button><button data-m="feed">Langganan kalender</button><button data-m="team">Tim &amp; Akses</button><button data-m="lock">Kunci dashboard</button></div>`);
     $('#me').setAttribute('aria-expanded', 'true');
   });
   document.addEventListener('click', async (e) => {
@@ -771,6 +776,9 @@
     if (!m) { if (!e.target.closest('.menu')) closeMenu(); return; }
     closeMenu();
     if (m.dataset.m === 'team') location.hash = '#/tim';
+    if (m.dataset.m === 'acct') accountDialog('email');
+    if (m.dataset.m === 'code') accountDialog('code');
+    if (m.dataset.m === 'feed') accountDialog('feed');
     if (m.dataset.m === 'lock') { await fetch('/api/logout', { method: 'POST' }).catch(() => {}); location.href = '/'; }
   });
   addEventListener('beforeunload', () => {
@@ -1263,42 +1271,402 @@
 
   // ---------- PDF: a designed landscape report built from the live data at print time ----------
   const pdfBtn = '<button class="btn glass" data-act="pdf" title="Unduh laporan PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>PDF</button>';
+  // ======================================================================
+  // Collaboration: shared calendar, team announcements ("Kabar tim"), my work ("Tugas saya"),
+  // and each person's own account (code, email, calendar feed).
+  // ======================================================================
+  const WD = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const MON = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const todayIso = () => isoOf(Date.now());
+  const evEnd = (ev) => (ev.end_day && ev.end_day >= ev.day ? ev.end_day : ev.day);
+  const evOn = (ev, iso) => ev.day <= iso && evEnd(ev) >= iso;
+  const evTime = (ev) => (ev.all_day ? 'Sepanjang hari' : `${ev.start}${ev.end ? '–' + ev.end : ''}`);
+  const evSort = (a, b) => a.day.localeCompare(b.day) || (a.all_day ? -1 : b.all_day ? 1 : (a.start || '').localeCompare(b.start || ''));
+  const longDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const upcoming = (n) => { const t = todayIso(), lim = isoOf(Date.now() + n * DAY); return S.events.filter((e) => evEnd(e) >= t && e.day <= lim).sort(evSort); };
+  const whoOf = (ev) => (ev.audience === 'some' ? (ev.attendees || []).map((id) => S.members.find((m) => m.id === id)?.name).filter(Boolean) : null);
+  const ICON = {
+    cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5ZM12 14v6"/></svg>',
+    send: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12 20 4l-6 16-3-7-7-1Z"/></svg>',
+    left: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+    right: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  };
+
+  const absorbCollab = (c) => {
+    if (!c) return false;
+    S.cver = c.cver; S.events = c.events || []; S.posts = c.posts || [];
+    return true;
+  };
+
+  // ----- overview blocks -----
+  const evLine = (ev) => {
+    const d = days(ev.day);
+    const lab = d <= 0 && evEnd(ev) >= todayIso() ? 'hari ini' : d === 1 ? 'besok' : new Date(ev.day + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' });
+    const who = whoOf(ev);
+    return `<li data-key="ev-${ev.id}" data-flip><button class="ev-b" data-act="ev-open" data-id="${ev.id}"><span class="when ${d <= 0 ? 'soon' : ''}">${esc(lab)}</span>
+      <span class="what"><b>${esc(ev.title)}</b><small>${esc(evTime(ev))}${ev.place ? ' · ' + esc(ev.place) : ''}${who ? ' · ' + esc(who.length + ' orang') : ' · semua'}</small></span></button></li>`;
+  };
+  const agendaCard = () => {
+    const list = upcoming(7);
+    return `<section class="card" data-key="agenda"><div class="card-h"><h2>Agenda 7 hari</h2><span class="card-a"><a class="more" href="#/kalender">Kalender ${arrow}</a>${canEdit() ? '<button class="btn sm" data-act="ev-new">+ Agenda</button>' : ''}</span></div>
+      ${list.length ? scrollBox(`<ul class="due-list ev-list">${list.map(evLine).join('')}</ul>`) : '<p class="empty">Belum ada agenda minggu ini.</p>'}</section>`;
+  };
+  // my work: items I lead or am PIC on, and open stages assigned to me
+  const myWork = () => {
+    const me = (S.me?.name || '').toLowerCase();
+    const mine = (n) => !!n && String(n).toLowerCase() === me;
+    const out = [];
+    for (const i of items()) {
+      if (i.archived || isClosed(i)) continue;
+      const role = mine(i.leader) ? 'Team leader' : (i.pics || []).some(mine) ? 'PIC' : '';
+      if (role) out.push({ key: 'i-' + i.id, id: i.id, layer: i.layer, title: i.title, sub: `${role} · ${i.status}`, due: i.due });
+      for (const [tid, t] of Object.entries(i.tasks || {})) if (!t.done && mine(t.pic)) out.push({ key: 't-' + tid, id: i.id, layer: i.layer, title: t.title, sub: `Tahapan di ${i.title}`, due: t.due });
+    }
+    return out.sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  };
+  const myCard = () => {
+    const list = myWork();
+    return `<section class="card" data-key="mine"><div class="card-h"><h2>Tugas saya</h2><span class="muted" style="font-size:12.5px">sebagai team leader atau PIC</span></div>
+      ${list.length ? scrollBox(`<ul class="due-list">${list.slice(0, 30).map((x) => { const d = x.due ? days(x.due) : null; const cls = d == null ? '' : d < 0 ? 'late' : d <= 7 ? 'soon' : '';
+        return `<li data-key="my-${x.key}" data-flip><span class="when ${cls}">${d == null ? 'tanpa tenggat' : d < 0 ? `lewat ${-d} h` : d === 0 ? 'hari ini' : `${d} hari`}</span>
+          <div class="what"><a href="#/item/${x.id}"><i class="dot ${x.layer}"></i> ${esc(x.title)}</a><small>${esc(x.sub)}${x.due ? ' · ' + esc(fmtDate(x.due)) : ''}</small></div></li>`; }).join('')}</ul>`)
+        : `<p class="empty">Belum ada pekerjaan atas nama ${esc(S.me?.name || 'Anda')}. Nama Anda di kolom team leader, PIC, atau tahapan akan muncul di sini.</p>`}</section>`;
+  };
+  const postHtml = (p) => {
+    const mine = p.by_id === S.me?.id || isAdmin();
+    const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/(^|\s)@([\p{L}][\p{L}.]*)/gu, '$1<b class="at">@$2</b>');
+    const open = S.openPost === p.id;
+    return `<li class="post${p.pinned ? ' pinned' : ''}" data-key="post-${p.id}" data-flip>
+      <div class="post-h">${av(p.by)}<div><b>${esc(p.by)}</b><small>${esc(ago(p.at))}${p.pinned ? ' · disematkan' : ''}</small></div>
+        ${mine ? `<span class="post-a"><button class="btn ghost sm" data-act="post-pin" data-id="${p.id}" title="${p.pinned ? 'Lepas sematan' : 'Sematkan di atas'}">${ICON.pin}${p.pinned ? 'Lepas' : 'Sematkan'}</button><button class="btn ghost sm" data-act="post-del" data-id="${p.id}">Hapus</button></span>` : ''}</div>
+      <p class="post-t">${linkify(p.text)}</p>
+      ${(p.replies || []).length ? `<ul class="replies">${p.replies.map((r) => `<li data-key="rep-${r.id}">${av(r.by)}<div><b>${esc(r.by)}</b> ${linkify(r.text)}<small>${esc(ago(r.at))}${r.by_id === S.me?.id || isAdmin() ? ` · <button class="linkb" data-act="post-unreply" data-id="${p.id}" data-reply="${r.id}">hapus</button>` : ''}</small></div></li>`).join('')}</ul>` : ''}
+      ${canEdit() ? (open ? `<form class="reply" data-form="reply" data-id="${p.id}"><input class="inp" name="text" maxlength="1000" placeholder="Balas…" autocomplete="off" data-key="reply-in-${p.id}"><button class="btn sm primary">Balas</button></form>`
+        : `<button class="linkb" data-act="post-reply" data-id="${p.id}">Balas${(p.replies || []).length ? ` (${p.replies.length})` : ''}</button>`) : ''}</li>`;
+  };
+  const postsCard = () => {
+    const list = [...S.posts].sort((a, b) => (b.pinned - a.pinned) || b.at.localeCompare(a.at));
+    return `<section class="card" data-key="posts"><div class="card-h"><h2>Kabar tim</h2><span class="muted" style="font-size:12.5px">pengumuman, kabar, dan pertanyaan untuk semua</span></div>
+      ${canEdit() ? `<form class="compose" data-form="post"><textarea class="inp" name="text" rows="2" maxlength="2000" placeholder="Tulis kabar untuk tim… (sebut seseorang dengan @nama)" data-key="post-in"></textarea><button class="btn primary" title="Kirim">${ICON.send}Kirim</button></form>` : ''}
+      ${list.length ? scrollBox(`<ul class="posts">${list.map(postHtml).join('')}</ul>`) : '<p class="empty">Belum ada kabar. Tulis yang pertama.</p>'}</section>`;
+  };
+
+  // ----- calendar view -----
+  const viewCalendar = () => {
+    const base = S.calMonth || todayIso().slice(0, 7);
+    const [y, m] = base.split('-').map(Number);
+    const first = new Date(y, m - 1, 1), start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7)); // weeks start Monday
+    const t = todayIso();
+    const cells = [];
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const iso = isoOf(d.getTime());
+      const evs = S.events.filter((e) => evOn(e, iso)).sort(evSort);
+      const dl = items().filter((it) => !it.archived && !isClosed(it) && it.due === iso);
+      cells.push(`<div class="cal-d${d.getMonth() !== m - 1 ? ' out' : ''}${iso === t ? ' today' : ''}" data-key="d-${iso}">
+        <button class="cal-n" data-act="ev-new" data-day="${iso}" ${canEdit() ? '' : 'disabled'} title="${canEdit() ? 'Tambah agenda ' + esc(longDate(iso)) : ''}">${d.getDate()}</button>
+        ${evs.slice(0, 3).map((e) => `<button class="cal-e${e.audience === 'some' ? ' some' : ''}" data-act="ev-open" data-id="${e.id}" title="${esc(e.title)}">${e.all_day || e.day !== iso ? '' : `<i>${esc(e.start)}</i>`}${esc(e.title)}</button>`).join('')}
+        ${evs.length > 3 ? `<button class="cal-more" data-act="cal-day" data-day="${iso}">+${evs.length - 3} lagi</button>` : ''}
+        ${dl.map((it) => `<a class="cal-dl" href="#/item/${it.id}" title="Tenggat ${esc(it.title)}"><i class="dot ${it.layer}"></i>${esc(it.title)}</a>`).join('')}</div>`);
+    }
+    const list = upcoming(60);
+    return `${hero('Kalender tim', 'Agenda bersama. Setiap agenda baru dikirim sebagai undangan ke email anggota, untuk semua orang atau hanya yang dipilih.',
+      `<button class="btn glass" data-act="account" data-tab="feed">${ICON.cal}Langganan kalender</button>${canEdit() ? '<button class="btn warm" data-act="ev-new">+ Tambah agenda</button>' : ''}`)}
+      <div class="cal-wrap">
+        <section class="card cal"><div class="cal-h"><h2>${MON[m - 1]} ${y}</h2>
+          <div class="cal-nav"><button class="btn sm" data-act="cal-go" data-d="-1" aria-label="Bulan sebelumnya">${ICON.left}</button><button class="btn sm" data-act="cal-go" data-d="0">Hari ini</button><button class="btn sm" data-act="cal-go" data-d="1" aria-label="Bulan berikutnya">${ICON.right}</button></div></div>
+          <div class="cal-g">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((w) => `<div class="cal-w">${w}</div>`).join('')}${cells.join('')}</div>
+          <p class="cal-key"><span><i class="k-all"></i>Untuk semua</span><span><i class="k-some"></i>Orang tertentu</span><span><i class="dot project"></i>Tenggat pekerjaan</span></p></section>
+        <section class="card"><div class="card-h"><h2>Akan datang</h2><span class="muted" style="font-size:12.5px">60 hari</span></div>
+          ${list.length ? scrollBox(`<ul class="due-list ev-list">${list.map(evLine).join('')}</ul>`) : '<p class="empty">Belum ada agenda.</p>'}</section>
+      </div>`;
+  };
+
+  // ----- event dialogs -----
+  const memberChecks = (sel) => `<div class="pick">${S.members.map((mm) => `<label class="pk"><input type="checkbox" name="att" value="${esc(mm.id)}"${sel.includes(mm.id) || mm.id === S.me.id ? ' checked' : ''}${mm.id === S.me.id ? ' disabled' : ''}>${av(mm.name)}<span>${esc(mm.name)}${mm.id === S.me.id ? ' (Anda)' : ''}</span></label>`).join('')}</div>`;
+  const mailNote = (mail) => {
+    if (!mail) return;
+    const parts = [];
+    if (mail.sent.length) parts.push(`Undangan terkirim ke ${mail.sent.join(', ')}`);
+    if (mail.failed.length) parts.push(`belum bisa dikirim ke ${mail.failed.map((f) => f.name).join(', ')}`);
+    if (mail.noEmail.length) parts.push(`${mail.noEmail.join(', ')} belum mengisi email`);
+    if (parts.length) toast(parts.join('; ') + '.', !mail.sent.length && (mail.failed.length > 0));
+  };
+  const eventForm = (ev, preset) => {
+    const e = ev || { title: '', day: preset || todayIso(), end_day: '', all_day: false, start: '09:00', end: '10:00', place: '', link: '', notes: '', audience: 'all', attendees: [] };
+    form(`<form method="dialog" class="evf"><h2>${ev ? 'Ubah agenda' : 'Agenda baru'}</h2>
+      <label class="fld"><span class="lbl">Judul</span><input class="inp" name="title" required maxlength="200" value="${esc(e.title)}" placeholder="mis. Rapat mingguan riset"></label>
+      <div class="row2"><label class="fld"><span class="lbl">Tanggal</span><input class="inp" type="date" name="day" required value="${esc(e.day)}"></label>
+        <label class="fld"><span class="lbl">Sampai tanggal (opsional)</span><input class="inp" type="date" name="end_day" value="${esc(e.end_day || '')}"></label></div>
+      <label class="switch"><input type="checkbox" name="all_day" data-allday${e.all_day ? ' checked' : ''}><span class="sw"></span>Sepanjang hari</label>
+      <div class="row2 times"${e.all_day ? ' hidden' : ''}><label class="fld"><span class="lbl">Mulai (WIB)</span><input class="inp" type="time" name="start" value="${esc(e.start || '09:00')}"></label>
+        <label class="fld"><span class="lbl">Selesai</span><input class="inp" type="time" name="end" value="${esc(e.end || '')}"></label></div>
+      <div class="row2"><label class="fld"><span class="lbl">Tempat</span><input class="inp" name="place" maxlength="160" value="${esc(e.place)}" placeholder="mis. Ruang rapat SBM ITB"></label>
+        <label class="fld"><span class="lbl">Tautan rapat</span><input class="inp" name="link" maxlength="500" value="${esc(e.link)}" placeholder="https://meet.google.com/…"></label></div>
+      <label class="fld"><span class="lbl">Catatan</span><textarea name="notes" maxlength="2000" rows="3" placeholder="Agenda, bahan yang perlu dibaca, dsb.">${esc(e.notes)}</textarea></label>
+      <fieldset class="fld aud"><span class="lbl">Untuk siapa</span>
+        <div class="seg2"><label><input type="radio" name="audience" value="all"${e.audience !== 'some' ? ' checked' : ''}><span>Semua anggota</span></label><label><input type="radio" name="audience" value="some"${e.audience === 'some' ? ' checked' : ''}><span>Orang tertentu</span></label></div>
+        <div class="who-pick"${e.audience === 'some' ? '' : ' hidden'}>${memberChecks(e.attendees || [])}</div></fieldset>
+      <label class="switch"><input type="checkbox" name="invite" checked><span class="sw"></span>${ev ? 'Kirim pembaruan ke email peserta' : 'Kirim undangan ke email peserta'}</label>
+      <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">${ev ? 'Simpan' : 'Buat agenda'}</button></div></form>`,
+    async (v, f) => {
+      const body = { title: v.title, day: v.day, end_day: v.end_day, all_day: !!v.all_day, start: v.start, end: v.end, place: v.place, link: v.link, notes: v.notes,
+        audience: v.audience, attendees: [...f.querySelectorAll('input[name=att]:checked')].map((x) => x.value), invite: !!v.invite };
+      if (!body.all_day && !body.start) { toast('Isi jam mulai, atau pilih sepanjang hari.', true); return false; }
+      if (body.link && !/^https?:\/\//i.test(body.link)) { toast('Tautan harus diawali https://', true); return false; }
+      const j = await api('cal', ev ? { op: 'edit', id: ev.id, ...body } : { op: 'create', ...body });
+      if (!j.ok) { toast(j.error === 'not-yours' ? 'Hanya pembuat agenda atau admin yang bisa mengubahnya.' : j.error === 'readonly' ? 'Akun Anda hanya bisa melihat.' : 'Periksa isian agenda.', true); return false; }
+      S.cver = null; await sync(true);
+      setTimeout(() => mailNote(j.mail), 900);
+      return true;
+    });
+  };
+  const eventView = (ev) => {
+    const who = whoOf(ev);
+    const can = canEdit() && (ev.created_by_id === S.me.id || isAdmin());
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog" class="evv"><p class="eyebrow">${who ? 'Agenda untuk orang tertentu' : 'Agenda untuk semua'}</p><h2>${esc(ev.title)}</h2>
+      <dl class="evd"><dt>Waktu</dt><dd>${esc(longDate(ev.day))}${evEnd(ev) !== ev.day ? ' sampai ' + esc(longDate(evEnd(ev))) : ''}<br>${esc(evTime(ev))}${ev.all_day ? '' : ' WIB'}</dd>
+        ${ev.place ? `<dt>Tempat</dt><dd>${esc(ev.place)}</dd>` : ''}
+        ${ev.link ? `<dt>Tautan</dt><dd><a href="${esc(ev.link)}" target="_blank" rel="noopener">${esc(ev.link)}</a></dd>` : ''}
+        <dt>Peserta</dt><dd>${who ? esc([ev.created_by, ...who.filter((n) => n !== ev.created_by)].join(', ')) : 'Semua anggota'}</dd>
+        ${ev.notes ? `<dt>Catatan</dt><dd class="pre">${esc(ev.notes)}</dd>` : ''}
+        <dt>Dibuat</dt><dd>${esc(ev.created_by)} · ${esc(ago(ev.created_at))}${ev.updated_by ? ` · diubah ${esc(ev.updated_by)}` : ''}</dd></dl>
+      <div class="acts"><a class="btn ghost" href="${icsHref(ev)}" download="${esc(ev.title.slice(0, 40))}.ics">Simpan ke kalender saya</a>
+        ${can ? `<button class="btn ghost" type="button" data-act="ev-del" data-id="${ev.id}">Hapus</button><button class="btn" type="button" data-act="ev-edit" data-id="${ev.id}">Ubah</button>` : ''}
+        <button class="btn primary" value="close">Tutup</button></div></form>`;
+    d.showModal();
+  };
+  // a one-event calendar file the person can add to their own calendar by hand
+  const icsHref = (ev) => {
+    const p = (n) => String(n).padStart(2, '0');
+    const utc = (day, time) => { const [y, m, dd] = day.split('-').map(Number); const [h, mi] = time.split(':').map(Number); const t = new Date(Date.UTC(y, m - 1, dd, h - 7, mi)); return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}T${p(t.getUTCHours())}${p(t.getUTCMinutes())}00Z`; };
+    const nd = (day) => isoOf(tOf(day) + DAY).replace(/-/g, '');
+    const tx = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//IEEF//Dashboard Progres//ID', 'BEGIN:VEVENT', `UID:${ev.id}@progress.ieef.or.id`, `SEQUENCE:${ev.seq || 0}`,
+      `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')}`,
+      ...(ev.all_day ? [`DTSTART;VALUE=DATE:${ev.day.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${nd(evEnd(ev))}`] : [`DTSTART:${utc(ev.day, ev.start)}`, `DTEND:${utc(evEnd(ev), ev.end || ev.start)}`]),
+      `SUMMARY:${tx(ev.title)}`, ev.place ? `LOCATION:${tx(ev.place)}` : '', `DESCRIPTION:${tx([ev.notes, ev.link].filter(Boolean).join('\n\n'))}`, 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean);
+    return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(L.join('\r\n'));
+  };
+  const dayList = (iso) => {
+    const evs = S.events.filter((e) => evOn(e, iso)).sort(evSort);
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog"><h2>${esc(longDate(iso))}</h2><ul class="due-list ev-list">${evs.map(evLine).join('')}</ul>
+      <div class="acts">${canEdit() ? `<button class="btn" type="button" data-act="ev-new" data-day="${iso}">+ Agenda</button>` : ''}<button class="btn primary" value="close">Tutup</button></div></form>`;
+    d.showModal();
+  };
+
+  // ----- my account -----
+  const accountDialog = async (tab) => {
+    const j = await api('me').catch(() => null);
+    if (!j || !j.ok) { toast('Gagal memuat akun.', true); return; }
+    const feedUrl = j.feed ? `${location.origin}/cal/${j.feed}.ics` : '';
+    const d = $('#dlg');
+    d.innerHTML = `<form method="dialog" class="acct"><div class="acct-h">${av(S.me.name)}<div><h2>${esc(S.me.name)}</h2><p>${esc(ROLE[S.me.role])}${S.me.title ? ' · ' + esc(S.me.title) : ''}</p></div></div>
+      <div class="seg2 acct-tabs" role="tablist">${[['email', 'Email'], ['code', 'Ganti kode'], ['feed', 'Langganan kalender']].map(([k, l]) => `<label><input type="radio" name="tab" value="${k}"${(tab || 'email') === k ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
+      <div class="acct-p" data-p="email"><label class="fld"><span class="lbl">Email untuk undangan kalender</span><input class="inp" type="email" name="email" maxlength="120" value="${esc(j.email)}" placeholder="nama@gmail.com" autocomplete="email"></label>
+        <p>Undangan agenda tim dikirim ke email ini dan muncul langsung di Google Calendar, Apple Calendar, atau Outlook Anda.</p>
+        <div class="acts"><button class="btn primary" type="button" data-act="acct-email">Simpan email</button></div></div>
+      <div class="acct-p" data-p="code"><p>Kode baru hanya Anda yang tahu. Perangkat lain tempat Anda masuk akan keluar otomatis.</p>
+        <label class="fld"><span class="lbl">Kode sekarang</span><input class="inp code6" name="current" inputmode="numeric" maxlength="6" autocomplete="off" type="password"></label>
+        <div class="row2"><label class="fld"><span class="lbl">Kode baru</span><input class="inp code6" name="code" inputmode="numeric" maxlength="6" autocomplete="off" type="password"></label>
+          <label class="fld"><span class="lbl">Ulangi kode baru</span><input class="inp code6" name="code2" inputmode="numeric" maxlength="6" autocomplete="off" type="password"></label></div>
+        <div class="acts"><button class="btn primary" type="button" data-act="acct-code">Ganti kode</button></div></div>
+      <div class="acct-p" data-p="feed"><p>Tambahkan kalender tim ke aplikasi kalender Anda sekali saja; agenda baru dan perubahan masuk sendiri. Tautan ini pribadi: jangan dibagikan.</p>
+        ${feedUrl ? `<div class="codebox"><input class="inp feed" readonly value="${esc(feedUrl)}"><button class="btn" type="button" data-act="acct-copy">Salin</button></div>
+          <div class="acts" style="justify-content:flex-start"><a class="btn" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(feedUrl.replace(/^https:/, 'webcal:'))}">Tambah ke Google Calendar</a><a class="btn" href="${esc(feedUrl.replace(/^https:/, 'webcal:'))}">Apple / Outlook</a><button class="btn ghost" type="button" data-act="acct-feed">Buat tautan baru</button></div>`
+        : `<div class="acts" style="justify-content:flex-start"><button class="btn primary" type="button" data-act="acct-feed">Buat tautan langganan</button></div>`}</div>
+      <div class="acts"><button class="btn ghost" value="close">Tutup</button></div></form>`;
+    d.showModal();
+    showAcctTab(tab || 'email');
+  };
+  const showAcctTab = (k) => $$('#dlg .acct-p').forEach((p) => { p.hidden = p.dataset.p !== k; });
+
+  // ----- events -----
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches && t.matches('#dlg input[name=tab]')) showAcctTab(t.value);
+    if (t.matches && t.matches('#dlg input[data-allday]')) { const r = t.closest('form').querySelector('.times'); if (r) r.hidden = t.checked; }
+    if (t.matches && t.matches('#dlg input[name=audience]')) { const w = t.closest('form').querySelector('.who-pick'); if (w) w.hidden = t.value !== 'some'; }
+  });
+  document.addEventListener('submit', async (e) => {
+    const f = e.target.closest('form[data-form="post"], form[data-form="reply"]');
+    if (!f) return;
+    e.preventDefault();
+    const inp = f.elements.text, text = inp.value.trim();
+    if (!text) { inp.focus(); return; }
+    const btn = f.querySelector('button');
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true');
+    const j = await api('post', f.dataset.form === 'post' ? { op: 'create', text } : { op: 'reply', id: f.dataset.id, text }).catch(() => ({ ok: false }));
+    btn.setAttribute('aria-busy', 'false');
+    if (!j.ok) { toast('Gagal mengirim.', true); return; }
+    inp.value = '';
+    if (f.dataset.form === 'reply') S.openPost = null;
+    if (j.post) { S.posts = [j.post, ...S.posts.filter((p) => p.id !== j.post.id)]; render(); }
+    S.cver = null; sync(true);
+  });
+  document.addEventListener('keydown', (e) => {
+    // Ctrl/Cmd+Enter sends a post
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.matches && e.target.matches('form[data-form="post"] textarea')) e.target.form.requestSubmit();
+  });
+  document.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === 'ev-new') { if (!canEdit()) return; if ($('#dlg').open) $('#dlg').close(); eventForm(null, b.dataset.day); }
+    else if (act === 'ev-open') { const ev = S.events.find((x) => x.id === b.dataset.id); if (ev) { if ($('#dlg').open) $('#dlg').close(); eventView(ev); } }
+    else if (act === 'ev-edit') { const ev = S.events.find((x) => x.id === b.dataset.id); if (ev) { $('#dlg').close(); eventForm(ev); } }
+    else if (act === 'ev-del') {
+      const ev = S.events.find((x) => x.id === b.dataset.id); if (!ev) return;
+      $('#dlg').close();
+      if (!(await confirmBox(`Hapus agenda "${ev.title}"?`, 'Peserta yang punya email akan menerima pembatalan.'))) return;
+      const j = await api('cal', { op: 'delete', id: ev.id });
+      if (!j.ok) { toast('Gagal menghapus agenda.', true); return; }
+      S.events = S.events.filter((x) => x.id !== ev.id); render(); S.cver = null; sync(true);
+      toast('Agenda dihapus' + (j.mail && j.mail.sent.length ? ' dan pembatalan terkirim' : ''));
+    }
+    else if (act === 'cal-go') {
+      const d = +b.dataset.d;
+      if (!d) S.calMonth = null;
+      else { const [y, m] = (S.calMonth || todayIso().slice(0, 7)).split('-').map(Number); const t = new Date(y, m - 1 + d, 1); S.calMonth = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`; }
+      render();
+    }
+    else if (act === 'cal-day') dayList(b.dataset.day);
+    else if (act === 'post-reply') { S.openPost = b.dataset.id; render(); setTimeout(() => $(`form[data-form="reply"][data-id="${CSS.escape(b.dataset.id)}"] input`)?.focus(), 30); }
+    else if (act === 'post-pin' || act === 'post-del' || act === 'post-unreply') {
+      if (act === 'post-del' && !(await confirmBox('Hapus kabar ini?', 'Kabar dan semua balasannya hilang dari dashboard.'))) return;
+      const p = S.posts.find((x) => x.id === b.dataset.id);
+      const j = await api('post', act === 'post-pin' ? { op: 'pin', id: b.dataset.id, pinned: !p?.pinned } : act === 'post-del' ? { op: 'delete', id: b.dataset.id } : { op: 'unreply', id: b.dataset.id, reply: b.dataset.reply });
+      if (!j.ok) { toast('Gagal.', true); return; }
+      if (act === 'post-del') S.posts = S.posts.filter((x) => x.id !== b.dataset.id); else if (j.post) S.posts = S.posts.map((x) => (x.id === j.post.id ? j.post : x));
+      render(); S.cver = null; sync(true);
+    }
+    else if (act === 'account') { closeMenu(); accountDialog(b.dataset.tab); }
+    else if (act === 'acct-email') {
+      const v = $('#dlg input[name=email]').value.trim();
+      const j = await api('me', { op: 'email', email: v });
+      if (!j.ok) { toast('Alamat email tidak valid.', true); return; }
+      toast(v ? 'Email disimpan. Undangan agenda berikutnya dikirim ke sini.' : 'Email dihapus.');
+    }
+    else if (act === 'acct-code') {
+      const f = $('#dlg form'), cur = f.elements.current.value, c1 = f.elements.code.value, c2 = f.elements.code2.value;
+      if (!/^\d{6}$/.test(c1)) { toast('Kode baru harus 6 angka.', true); return; }
+      if (c1 !== c2) { toast('Kode baru dan ulangannya tidak sama.', true); return; }
+      const j = await api('me', { op: 'code', current: cur, code: c1 });
+      if (!j.ok) { toast({ current: 'Kode sekarang salah.', weak: 'Kode terlalu mudah ditebak. Pilih yang lain.', 'code-used': 'Kode itu sudah dipakai orang lain. Pilih yang lain.', wait: 'Terlalu banyak percobaan. Coba lagi dalam 15 menit.' }[j.error] || 'Gagal mengganti kode.', true); return; }
+      f.elements.current.value = f.elements.code.value = f.elements.code2.value = '';
+      toast('Kode baru aktif. Pakai kode ini saat masuk berikutnya.');
+    }
+    else if (act === 'acct-feed') {
+      const j = await api('me', { op: 'feed' });
+      if (!j.ok) { toast('Gagal membuat tautan.', true); return; }
+      $('#dlg').close(); accountDialog('feed');
+    }
+    else if (act === 'acct-copy') { const i = $('#dlg input.feed'); i.select(); try { await navigator.clipboard.writeText(i.value); toast('Tautan disalin'); } catch (er) { document.execCommand('copy'); } }
+  });
+
+  // ----- header: icons with names; only the icons once the page is scrolled down -----
+  let compact = false;
+  const setCompact = () => {
+    const c = scrollY > 160 || (compact && scrollY > 90);
+    if (c === compact) return;
+    compact = c;
+    $('.top').classList.toggle('compact', c);
+    const t0 = performance.now();
+    const follow = () => { moveThumb(); if (performance.now() - t0 < 520) requestAnimationFrame(follow); };
+    requestAnimationFrame(follow);
+  };
+  addEventListener('scroll', setCompact, { passive: true });
+
+  // ----- PDF report: its own clean page in a hidden frame, so nothing from the app's layout can leak in -----
   function printReport() {
     const r = S.route;
     const keys = r.name === 'layer' ? [r.layer] : Object.keys(LAYER);
     const all = items().filter((i) => !i.archived);
     const stamp = new Date().toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const KC = { idle: '#6b7280', go: '#24477e', wait: '#8a5a00', done: '#1f7a4d', bad: '#a3261f' };
+    const KB = { idle: '#eceae3', go: '#e3ecf8', wait: '#fbefd2', done: '#e2f2e8', bad: '#fbe3e0' };
+    const CL = { project: '#2d4aa0', hibah: '#189080', proposal: '#b4602a' };
+    const st = (s) => { const k = STATUS_KIND[s] || 'idle'; return `<span class="st" style="background:${KB[k]};color:${KC[k]}">${esc(s)}</span>`; };
     const sum = keys.map((k) => {
       const list = all.filter((i) => i.layer === k), act = list.filter((i) => !isClosed(i));
       const avg = act.length ? Math.round(act.reduce((s, i) => s + progressOf(i), 0) / act.length) : 0;
       const late = act.filter((i) => i.due && days(i.due) < 0).length;
-      return `<div class="rp-t"><span><i class="dot ${k}"></i>${LAYER[k].name}</span><b>${act.length}</b><small>aktif dari ${list.length} · rata-rata ${avg}%${late ? ` · <em>${late} lewat tenggat</em>` : ''}</small></div>`;
+      return `<div class="t"><p><i style="background:${CL[k]}"></i>${LAYER[k].name}</p><b>${act.length}</b><small>aktif dari ${list.length} · rata-rata progres ${avg}%${late ? ` · <strong>${late} lewat tenggat</strong>` : ''}</small></div>`;
     }).join('');
     const sec = (k) => {
       const list = all.filter((i) => i.layer === k).sort((a, b) => (isClosed(a) - isClosed(b)) || byDue(a, b));
-      if (!list.length) return '';
-      return `<section class="rp-sec"><h2><i class="dot ${k}"></i>${LAYER[k].name}<small>${list.length} pekerjaan</small></h2>
-        <table><thead><tr><th>Pekerjaan</th><th>Team leader</th><th>PIC</th><th>Status</th><th>Progres</th><th>Tenggat</th></tr></thead><tbody>
+      return `<section><h2><i style="background:${CL[k]}"></i>${LAYER[k].name}<small>${list.length} pekerjaan</small></h2>
+        ${list.length ? `<table><thead><tr><th style="width:34%">Pekerjaan</th><th>Team leader</th><th>PIC</th><th>Status</th><th style="width:15%">Progres</th><th>Tenggat</th></tr></thead><tbody>
         ${list.map((i) => { const p = progressOf(i), dt = dueText(i.due, isClosed(i)); return `<tr><td><b>${esc(i.title)}</b>${i.partner || i.value != null ? `<small>${esc([i.partner, i.value != null ? rupiah(i.value) : ''].filter(Boolean).join(' · '))}</small>` : ''}</td>
-          <td>${esc(i.leader || '—')}</td><td>${esc((i.pics || []).join(', ') || '—')}</td><td>${pill(i.status)}</td>
-          <td><div class="rp-p"><span><i style="width:${p}%;background:${LAYER[k].c}"></i></span>${p}%</div></td>
+          <td>${esc(i.leader || '—')}</td><td>${esc((i.pics || []).join(', ') || '—')}</td><td>${st(i.status)}</td>
+          <td><div class="bar"><span><i style="width:${p}%;background:${CL[k]}"></i></span>${p}%</div></td>
           <td>${i.due ? esc(fmtDate(i.due)) : '—'}${dt.txt ? `<small class="${dt.cls}">${esc(dt.txt)}</small>` : ''}</td></tr>`; }).join('')}
-        </tbody></table></section>`;
+        </tbody></table>` : '<p class="none">Belum ada pekerjaan.</p>'}</section>`;
     };
-    let el = $('#print');
-    if (!el) { el = document.createElement('div'); el.id = 'print'; document.body.appendChild(el); }
-    el.innerHTML = `<div class="rp">
-      <header class="rp-h"><img src="/assets/logo.svg" alt="IEEF"><div><p class="eyebrow">Laporan progres</p><h1>${r.name === 'layer' ? LAYER[r.layer].name : 'Project, Hibah, dan Proposal'}</h1></div>
-        <p class="rp-meta">Institute for Energy, Economics, and Finance<br>Dicetak ${esc(stamp)} oleh ${esc(S.me?.name || '')}</p></header>
-      <div class="rp-sum">${sum}</div>${keys.map(sec).join('')}
-      <footer class="rp-f">progress.ieef.or.id · data langsung dari dashboard saat dicetak</footer></div>`;
-    const title = document.title;
-    document.title = `Laporan Progres IEEF ${r.name === 'layer' ? LAYER[r.layer].name + ' ' : ''}${isoOf(Date.now())}`;
-    const done = () => { document.title = title; removeEventListener('afterprint', done); };
-    addEventListener('afterprint', done);
-    const img = el.querySelector('img');
-    const go = () => setTimeout(() => window.print(), 60);
-    if (img.complete) go(); else { img.addEventListener('load', go, { once: true }); img.addEventListener('error', go, { once: true }); }
+    // what is coming: deadlines in 30 days and the team agenda in 14 days
+    const dl = [];
+    for (const i of all) {
+      if (isClosed(i) || (r.name === 'layer' && i.layer !== r.layer)) continue;
+      if (i.due && days(i.due) <= 30) dl.push({ due: i.due, t: i.title, s: LAYER[i.layer].name, c: CL[i.layer] });
+      for (const t of Object.values(i.tasks || {})) if (!t.done && t.due && days(t.due) <= 30) dl.push({ due: t.due, t: t.title, s: `Tahapan di ${i.title}${t.pic ? ' · PIC ' + t.pic : ''}`, c: CL[i.layer] });
+    }
+    dl.sort((a, b) => a.due.localeCompare(b.due));
+    const ag = upcoming(14);
+    const side = `<div class="two"><section><h2>Tenggat 30 hari</h2>${dl.length ? `<ul>${dl.slice(0, 14).map((x) => { const d = days(x.due); return `<li><span class="${d < 0 ? 'late' : d <= 7 ? 'soon' : ''}">${d < 0 ? `lewat ${-d} hari` : d === 0 ? 'hari ini' : `${d} hari lagi`}</span><div><b><i style="background:${x.c}"></i>${esc(x.t)}</b><small>${esc(fmtDate(x.due))} · ${esc(x.s)}</small></div></li>`; }).join('')}</ul>` : '<p class="none">Tidak ada tenggat dalam 30 hari.</p>'}</section>
+      <section><h2>Agenda 14 hari</h2>${ag.length ? `<ul>${ag.map((e) => `<li><span>${esc(new Date(e.day + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><div><b>${esc(e.title)}</b><small>${esc(evTime(e))}${e.place ? ' · ' + esc(e.place) : ''}</small></div></li>`).join('')}</ul>` : '<p class="none">Belum ada agenda.</p>'}</section></div>`;
+    const title = `Laporan Progres IEEF ${r.name === 'layer' ? LAYER[r.layer].name + ' ' : ''}${isoOf(Date.now())}`;
+    const css = `@font-face{font-family:PJS;src:url(${location.origin}/assets/pjs.woff2) format('woff2');font-weight:200 800}
+      @page{size:A4 landscape;margin:12mm 13mm 13mm}
+      *{box-sizing:border-box}html,body{margin:0;background:#fff}
+      body{font-family:PJS,'Plus Jakarta Sans',Arial,sans-serif;color:#13283f;font-size:9.5pt;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+      header{display:flex;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:2px solid #083868}
+      header img{height:34px;width:auto;display:block}
+      header .h{flex:1;min-width:0}header .e{margin:0;font-size:7.5pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0f7466}
+      header h1{margin:2px 0 0;font-size:17pt;line-height:1.15;letter-spacing:-.02em;color:#083868}
+      header .m{margin:0;text-align:right;font-size:8pt;color:#55606a;line-height:1.45;flex:none}
+      .sum{display:grid;grid-template-columns:repeat(${keys.length},1fr);gap:8px;margin:12px 0 4px}
+      .t{padding:9px 12px;border-radius:8px;background:#f4f7f5;border:1px solid #e3ebe6}
+      .t p{margin:0;display:flex;align-items:center;gap:6px;font-weight:700;color:#083868;font-size:9.5pt}
+      .t b{display:block;font-size:20pt;line-height:1.1;color:#083868;margin-top:2px}.t small{color:#55606a;font-size:8pt}.t strong{color:#a3261f}
+      i{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;margin-right:5px;vertical-align:1px}.t p i,h2 i{margin-right:0}
+      section{margin-top:12px}h2{display:flex;align-items:center;gap:7px;margin:0 0 5px;font-size:11.5pt;color:#083868}h2 small{font-size:8pt;color:#55606a;font-weight:600}
+      table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:left;font-size:7pt;letter-spacing:.08em;text-transform:uppercase;color:#55606a;padding:4px 6px;border-bottom:1px solid #c9ced3}
+      td{padding:5px 6px;border-bottom:1px solid #e5e7ea;vertical-align:top;font-size:8.8pt;overflow-wrap:anywhere}tr{break-inside:avoid}
+      td small{display:block;color:#55606a;font-size:7.8pt}small.late,span.late{color:#a3261f;font-weight:700}small.soon,span.soon{color:#8a5a00;font-weight:700}
+      .st{display:inline-block;padding:1px 7px;border-radius:99px;font-size:7.8pt;font-weight:700}
+      .bar{display:flex;align-items:center;gap:5px;white-space:nowrap}.bar span{flex:1;max-width:60px;height:5px;border-radius:3px;background:#e6e3da;overflow:hidden}.bar span i{display:block;height:100%;width:0;border-radius:0;margin:0}
+      .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two section{margin-top:10px}
+      ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:78px 1fr;gap:8px;padding:4px 0;border-bottom:1px solid #eceef0;break-inside:avoid}
+      li span{font-size:8pt;color:#55606a;font-weight:600}li b{display:flex;align-items:center;font-size:8.8pt}li small{display:block;color:#55606a;font-size:7.8pt}
+      .none{margin:0;color:#55606a;font-size:8.8pt}
+      footer{margin-top:12px;padding-top:6px;border-top:1px solid #e5e7ea;font-size:7.5pt;color:#55606a;display:flex;justify-content:space-between}`;
+    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>
+      <header><img src="${location.origin}/assets/logo.svg" alt="IEEF"><div class="h"><p class="e">Laporan progres</p><h1>${r.name === 'layer' ? LAYER[r.layer].name : 'Project, Hibah, dan Proposal'}</h1></div>
+        <p class="m">Institute for Energy, Economics, and Finance<br>Dicetak ${esc(stamp)} oleh ${esc(S.me?.name || '')}</p></header>
+      <div class="sum">${sum}</div>${side}${keys.map(sec).join('')}
+      <footer><span>progress.ieef.or.id</span><span>Data langsung dari dashboard saat dicetak</span></footer></body></html>`;
+    $('#rp-frame')?.remove();
+    const fr = document.createElement('iframe');
+    fr.id = 'rp-frame'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1123px;height:794px;border:0;opacity:0;pointer-events:none;z-index:-1';
+    document.body.appendChild(fr);
+    const doc = fr.contentDocument;
+    doc.open(); doc.write(html); doc.close();
+    const prevTitle = document.title;
+    document.title = title;
+    const go = async () => {
+      try { await Promise.race([doc.fonts ? doc.fonts.ready : null, wait(1500)]); } catch (e) {}
+      const img = doc.querySelector('img');
+      if (img && !img.complete) await new Promise((res) => { img.onload = img.onerror = res; setTimeout(res, 1500); });
+      fr.contentWindow.focus();
+      fr.contentWindow.print();
+      setTimeout(() => { document.title = prevTitle; }, 1000);
+    };
+    if (doc.readyState === 'complete') go(); else fr.addEventListener('load', go, { once: true });
   }
 
   S.route = parse();
