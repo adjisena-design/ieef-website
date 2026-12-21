@@ -334,7 +334,7 @@
     const dlHtml = dl.length ? `<ul class="due-list" data-key="dl">${dl.slice(0, 20).map((x) => {
       const d = days(x.due);
       const cls = d < 0 ? 'late' : d <= 7 ? 'soon' : '';
-      return `<li data-key="dl-${esc(x.id)}-${esc(x.title)}" data-flip><span class="when ${cls}">${d < 0 ? `lewat ${-d} h` : d === 0 ? 'hari ini' : `${d} hari`}</span>
+      return `<li data-key="dl-${esc(x.id)}-${esc(x.title)}" data-flip><span class="when ${cls}">${dueLabel(d)}</span>
         <div class="what"><a href="#/item/${x.id}">${lic(x.layer)} ${esc(x.title)}</a><small>${esc(fmtDate(x.due))}${x.sub ? ' · ' + esc(x.sub) : ''}</small></div></li>`;
     }).join('')}</ul>` : emptyState({ icon: ICON.clock, title: 'Tidak ada tenggat dekat', text: 'Tenggat pekerjaan dan tahapan 30 hari ke depan muncul di sini.',
       cta: canEdit() ? '<button class="btn sm" data-act="new">+ Pekerjaan</button>' : '',
@@ -351,19 +351,25 @@
       <div class="grid3">${tiles}</div>
       <div class="grid2 collab">${postsCard()}${calCard()}</div>
       <div class="grid3 trio">${myCard()}
-        <section class="card c-due"><div class="card-h"><h2>Tenggat terdekat</h2><span class="muted" style="font-size:12.5px">30 hari</span></div>${dl.length ? scrollBox(dlHtml) : dlHtml}</section>
+        <section class="card c-due"><div class="card-h"><h2>Tenggat terdekat</h2><span class="muted" style="font-size:12.5px">30 hari</span></div>${dl.length ? scrollBox(dlHtml) + dlFoot(dl) : dlHtml}</section>
         <section class="card c-feed"><div class="card-h"><h2>Aktivitas terbaru</h2><span class="muted" style="font-size:12.5px">langsung dari tim</span></div>${feed.length ? scrollBox(feedHtml) : feedHtml}</section>
       </div>
       <section class="card c-all" style="margin-top:14px"><div class="card-h"><h2>Semua pekerjaan berjalan</h2>${open.length ? `<span class="muted" style="font-size:12.5px">${open.length} pekerjaan</span>` : ''}</div>${open.length ? `<div class="card-b tscroll">${table(open.sort(byDue), true)}</div>` : emptyState({ icon: ICON.case, title: 'Belum ada pekerjaan berjalan', text: 'Project, hibah, dan proposal yang aktif tampil di tabel ini.',
         cta: canEdit() ? '<button class="btn sm primary" data-act="new">+ Tambah pekerjaan</button>' : '',
         ghost: `<table class="list"><tbody><tr><td><span class="gl">${lic('project')} Kajian transisi energi daerah</span></td><td>Berjalan</td><td>62%</td><td>12 Feb</td></tr><tr><td><span class="gl">${lic('proposal')} Proposal hibah energi bersih</span></td><td>Penyusunan</td><td>30%</td><td>5 Feb</td></tr></tbody></table>` })}</section>`;
   };
+  const dlFoot = (dl) => {
+    const n = (f) => dl.filter((x) => f(days(x.due))).length;
+    const a = n((d) => d < 0), b = n((d) => d >= 0 && d <= 7), c = n((d) => d > 7);
+    return `<div class="dl-foot"><span class="late"><b>${a}</b>lewat tenggat</span><span class="soon"><b>${b}</b>minggu ini</span><span><b>${c}</b>8–30 hari</span>${canEdit() ? '<button class="btn sm" data-act="new">+ Pekerjaan</button>' : ''}</div>`;
+  };
   const logLine = (l) => `<li data-key="log-${l.id}" data-enter>${av(l.who)}<div><b>${esc(l.who)}</b> ${esc(l.text)}${l.action === 'delete' ? ` <b>${esc(l.item_title)}</b>` : ` di <a href="#/item/${esc(l.item_id)}">${lic(esc(l.layer))} ${esc(l.item_title)}</a>`}<div class="t">${esc(ago(l.at))}</div></div></li>`;
+  const dueLabel = (d) => (d < 0 ? (-d > 60 ? `lewat ${Math.round(-d / 30)} bln` : `lewat ${-d} hari`) : d === 0 ? 'hari ini' : d === 1 ? 'besok' : `${d} hari`);
   const byDue = (a, b) => (a.due || '9999').localeCompare(b.due || '9999') || a.title.localeCompare(b.title);
 
   const table = (list, showLayer) => {
     if (!list.length) return '<p class="empty">Belum ada pekerjaan di sini.</p>';
-    return `<table class="list"><thead><tr><th>Pekerjaan</th><th>Team leader</th><th>PIC</th><th>Status</th><th>Progres</th><th>Tenggat</th></tr></thead><tbody>
+    return `<table class="list"><thead><tr><th>Pekerjaan</th><th>Team leader</th><th>PIC</th><th>Status</th><th class="c-prog">Progres</th><th>Tenggat</th></tr></thead><tbody>
       ${list.map((i) => {
         const L = LAYER[i.layer];
         const dt = dueText(i.due, isClosed(i));
@@ -374,7 +380,7 @@
           <td data-l="Team leader" class="lead">${esc(i.leader || '—')}</td>
           <td data-l="PIC"><div class="people">${(i.pics || []).map((p) => `<span>${esc(p)}</span>`).join('') || '<span class="muted" style="background:none">—</span>'}</div></td>
           <td data-l="Status">${pill(i.status)}</td>
-          <td data-l="Progres">${progBar(progressOf(i), L.c)}</td>
+          <td data-l="Progres" class="c-prog">${progBar(progressOf(i), L.c)}</td>
           <td data-l="Tenggat"><div class="due ${dt.cls}">${i.due ? esc(fmtDate(i.due)) : '—'}<small>${esc(dt.txt)}</small></div></td>
         </tr>`;
       }).join('')}</tbody></table>`;
@@ -423,7 +429,7 @@
     const L = LAYER[it.layer];
     const ro = canEdit() ? '' : ' disabled';
     const tasks = Object.entries(it.tasks || {}).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
-    const p = progressOf(it);
+    const p = S.slide && S.slide.id === it.id ? S.slide.v : progressOf(it);
     const k = (f) => `${it.id}.${f}`;
     const input = (f, type = 'text', extra = '') => `<input class="inp" id="f-${f}" type="${type}" data-key="${k(f)}" data-field="${f}" value="${esc(it[f] ?? '')}"${extra}${ro}>`;
     const watchers = watchersOf(it.id);
@@ -436,15 +442,15 @@
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px">${busy(it, 'title')}${stampOf(it, 'title')}</div>
           <div class="bigprog"><b>${odo(p)}%</b><div style="flex:1"><div class="bar"><i style="width:${p}%"></i></div>
             <div class="how">${tasks.length ? `${tasks.filter(([, t]) => t.done).length} dari ${tasks.length} tahapan selesai` : 'Progres diisi manual. Tambahkan tahapan agar terhitung otomatis.'}</div></div></div>
-          ${!tasks.length ? `<div class="manual"><span>Atur progres</span><input type="range" min="0" max="100" step="5" value="${it.progress || 0}" data-key="${k('progress')}" data-field="progress" aria-label="Progres"${ro}> ${busy(it, 'progress')}</div>` : ''}
+          ${!tasks.length ? `<div class="manual"><span>Atur progres</span><input type="range" class="slide" min="0" max="100" step="1" value="${p}" style="--v:${p}%" data-key="${k('progress')}" data-field="progress" aria-label="Progres"${ro}><output class="slide-v" data-key="${k('progress-v')}">${p}%</output> ${busy(it, 'progress')}</div>` : ''}
         </section>
 
         <section class="card" style="margin-top:16px"><div class="card-h"><h2>Detail</h2></div><div class="card-b fields">
           <div class="fld">${lbl(it, 'status', 'f-status')}<select class="sel" id="f-status" data-key="${k('status')}" data-field="status"${ro}>${(S.layers?.[it.layer] || []).map((s) => `<option${s === it.status ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
           <div class="fld">${lbl(it, 'priority', 'f-priority')}<select class="sel" id="f-priority" data-key="${k('priority')}" data-field="priority"${ro}>${['', 'Tinggi', 'Sedang', 'Rendah'].map((s) => `<option value="${s}"${s === (it.priority || '') ? ' selected' : ''}>${s || '—'}</option>`).join('')}</select></div>
-          <div class="fld">${lbl(it, 'leader', 'f-leader')}${input('leader', 'text', ' list="people" placeholder="Nama team leader"')}</div>
+          <div class="fld">${lbl(it, 'leader', 'f-leader')}${input('leader', 'text', ' data-pick="people" autocomplete="off" placeholder="Pilih anggota atau ketik nama"')}</div>
           <div class="fld">${lbl(it, 'pics')}<div class="chips">${(it.pics || []).map((n) => `<span class="chip">${esc(n)}${canEdit() ? `<button type="button" data-act="pic-del" data-name="${esc(n)}" aria-label="Hapus ${esc(n)}">×</button>` : ''}</span>`).join('')}
-            ${canEdit() ? `<input list="people" placeholder="Tambah PIC, tekan Enter" data-act="pic-add" data-draft="pic-${it.id}" aria-label="Tambah PIC">` : ''}</div></div>
+            ${canEdit() ? `<input data-pick="people" autocomplete="off" placeholder="Tambah PIC" data-act="pic-add" data-draft="pic-${it.id}" aria-label="Tambah PIC">` : ''}</div></div>
           <div class="fld">${lbl(it, 'partner', 'f-partner')}${input('partner', 'text', ` placeholder="${it.layer === 'hibah' ? 'mis. LPDP, BRIN, Kemendikbudristek' : 'Klien / instansi'}"`)}</div>
           <div class="fld">${lbl(it, 'scheme', 'f-scheme')}${input('scheme', 'text', ' placeholder="Skema / jenis kegiatan"')}</div>
           <div class="fld">${lbl(it, 'value', 'f-value')}<input class="inp" id="f-value" inputmode="numeric" data-key="${k('value')}" data-field="value" data-money value="${it.value != null ? esc(Number(it.value).toLocaleString('id-ID')) : ''}" placeholder="Rp"${ro}></div>
@@ -463,13 +469,13 @@
             return `<li class="${t.done ? 'done' : ''}" data-task="${tid}" data-key="task-${tid}" data-flip data-enter>
               <input type="checkbox" data-key="${tk('done')}" data-tfield="done"${t.done ? ' checked' : ''} aria-label="Selesai"${ro}>
               <input class="inp t-title" data-key="${tk('title')}" data-tfield="title" value="${esc(t.title)}" aria-label="Nama tahapan"${tb('title')}${ro}>
-              <input class="inp t-pic" list="people" data-key="${tk('pic')}" data-tfield="pic" value="${esc(t.pic || '')}" placeholder="PIC" aria-label="PIC tahapan"${ro}>
+              <input class="inp t-pic" data-pick="people" autocomplete="off" data-key="${tk('pic')}" data-tfield="pic" value="${esc(t.pic || '')}" placeholder="PIC" aria-label="PIC tahapan"${ro}>
               <input class="inp t-due" type="date" data-key="${tk('due')}" data-tfield="due" value="${esc(t.due || '')}" aria-label="Tenggat tahapan"${ro}>
               ${canEdit() ? `<button class="x" type="button" data-act="task-del" aria-label="Hapus tahapan">×</button>` : '<span></span>'}
               <div class="meta">${t.done && t.f?.done ? `Diselesaikan ${esc(t.f.done.by)}, ${esc(ago(t.f.done.at))}` : ''}${dt.txt && !t.done ? `<span style="color:${dt.cls === 'late' ? 'var(--bad)' : dt.cls === 'soon' ? 'var(--warn)' : 'inherit'}">${esc(dt.txt)}</span>` : ''}</div>
             </li>`;
           }).join('')}</ul>` : '<p class="empty">Belum ada tahapan. Contoh: Penyusunan TOR, Pengumpulan data, Laporan akhir.</p>'}
-          ${canEdit() ? `<form class="addtask" data-form="task"><input class="inp" name="title" placeholder="Tahapan baru" required data-draft="nt-${it.id}"><input class="inp" name="pic" list="people" placeholder="PIC" data-draft="np-${it.id}"><input class="inp" name="due" type="date" aria-label="Tenggat"><button class="btn">Tambah</button></form>` : ''}
+          ${canEdit() ? `<form class="addtask" data-form="task"><input class="inp" name="title" placeholder="Tahapan baru" required data-draft="nt-${it.id}"><input class="inp" name="pic" data-pick="people" autocomplete="off" placeholder="PIC" data-draft="np-${it.id}"><input class="inp" name="due" type="date" aria-label="Tenggat"><button class="btn">Tambah</button></form>` : ''}
         </div></section>
 
         <section class="card" style="margin-top:16px"><div class="card-h"><h2>Catatan progres</h2></div><div class="card-b">
@@ -653,7 +659,8 @@
     }
     if (el.dataset.field || el.dataset.tfield) {
       // text fields save when the person leaves them (blur); selects, dates, checkboxes and the slider save at once
-      if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date' || el.type === 'range') commit(el);
+      if (el.type === 'range') { clearTimeout(el._t); el._t = setTimeout(async () => { await commit(el); S.slide = null; $('.bigprog .bar i.live')?.classList.remove('live'); }, 250); }
+      else if (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'date') commit(el);
     }
   });
   main.addEventListener('focusout', (e) => {
@@ -664,6 +671,15 @@
   });
   main.addEventListener('input', (e) => {
     const el = e.target;
+    if (el.type === 'range' && el.dataset.field === 'progress') {
+      const v = +el.value, it = S.items.get(S.route.id);
+      if (it) S.slide = { id: it.id, v };
+      el.style.setProperty('--v', v + '%');
+      const sec = el.closest('.dhead');
+      const o = sec?.querySelector('.bigprog [data-odo]'); if (o) { o.dataset.odo = v; o._o ? o._o.set(v, { instant: true }) : (o.textContent = v); }
+      const bar = sec?.querySelector('.bigprog .bar i'); if (bar) { bar.classList.add('live'); bar.style.width = v + '%'; }
+      const out = sec?.querySelector('.slide-v'); if (out) out.textContent = v + '%';
+    }
     if ((el.dataset.field || el.dataset.tfield) && canEdit()) setSave('pending');
     if (el.dataset.filter === 'q') { S.filters.q = el.value; render(); }
     if (el.classList.contains('title-in')) fit(el);
@@ -1381,7 +1397,7 @@
     const list = myWork();
     return `<section class="card c-mine" data-key="mine"><div class="card-h"><h2>Tugas saya</h2><span class="muted" style="font-size:12.5px">TL atau PIC</span></div>
       ${list.length ? scrollBox(`<ul class="due-list">${list.slice(0, 30).map((x) => { const d = x.due ? days(x.due) : null; const cls = d == null ? '' : d < 0 ? 'late' : d <= 7 ? 'soon' : '';
-        return `<li data-key="my-${x.key}" data-flip><span class="when ${cls}">${d == null ? 'tanpa tenggat' : d < 0 ? `lewat ${-d} h` : d === 0 ? 'hari ini' : `${d} hari`}</span>
+        return `<li data-key="my-${x.key}" data-flip><span class="when ${cls}">${d == null ? 'tanpa tenggat' : dueLabel(d)}</span>
           <div class="what"><a href="#/item/${x.id}">${lic(x.layer)} ${esc(x.title)}</a><small>${esc(x.sub)}${x.due ? ' · ' + esc(fmtDate(x.due)) : ''}</small></div></li>`; }).join('')}</ul>`)
         : emptyState({ icon: ICON.task, title: 'Belum ada tugas untuk Anda', text: `Pekerjaan dengan nama ${esc(S.me?.name || 'Anda')} sebagai team leader, PIC, atau di tahapan muncul di sini.`,
             cta: canEdit() ? '<button class="btn sm" data-act="new">+ Pekerjaan</button>' : '',
@@ -1743,6 +1759,52 @@
   document.addEventListener('focusout', (e) => { if (e.target === MN.el) setTimeout(() => { if (document.activeElement !== MN.el) mnClose(); }, 120); }, true);
   document.addEventListener('click', (e) => { if (MN.el && mentionable(e.target) && e.target === MN.el) mnCheck(MN.el); }, true);
   addEventListener('scroll', mnPlace, { passive: true }); addEventListener('resize', mnPlace);
+
+
+  // ----- people picker: team leader and PIC fields list the members (photo, name, title); typing filters, a name outside the team still works -----
+  const PK = { el: null, box: null, list: [], i: 0 };
+  const pkClose = () => { PK.box?.remove(); PK.box = null; PK.el = null; PK.list = []; };
+  const pkPaint = () => {
+    if (!PK.box) return;
+    PK.box.innerHTML = PK.list.map((m, k) => `<button type="button" role="option" class="mn-o${k === PK.i ? ' on' : ''}" aria-selected="${k === PK.i}" data-k="${k}">${av(m.name)}<span><b>${esc(m.name)}</b>${m.title ? `<small>${esc(m.title)}</small>` : ''}</span></button>`).join('');
+    PK.box.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const pkPlace = () => {
+    if (!PK.box || !PK.el) return;
+    const r = PK.el.getBoundingClientRect(), below = innerHeight - r.bottom > 250;
+    PK.box.style.left = Math.max(8, Math.min(r.left, innerWidth - 300)) + 'px';
+    PK.box.style.width = Math.max(240, Math.min(r.width, 340)) + 'px';
+    PK.box.style.top = below ? r.bottom + 6 + 'px' : ''; PK.box.style.bottom = below ? '' : innerHeight - r.top + 6 + 'px';
+  };
+  const pkOpen = (el, all) => {
+    if (el.readOnly || el.disabled) return;
+    const q = all ? '' : fold(el.value);
+    const taken = el.dataset.act === 'pic-add' ? (S.items.get(S.route.id)?.pics || []) : [];
+    const list = S.members.filter((x) => !taken.includes(x.name)).filter((x) => !q || fold(x.name).includes(q))
+      .sort((a, b) => (fold(a.name).startsWith(q) ? 0 : 1) - (fold(b.name).startsWith(q) ? 0 : 1) || a.name.localeCompare(b.name)).slice(0, 8);
+    if (!list.length || (!all && list.length === 1 && list[0].name === el.value)) return pkClose();
+    if (PK.el !== el || !PK.box) { pkClose(); PK.el = el; PK.i = 0; PK.box = document.createElement('div'); PK.box.className = 'mention mpick'; PK.box.setAttribute('role', 'listbox'); document.body.appendChild(PK.box);
+      PK.box.addEventListener('mousedown', (e) => { e.preventDefault(); const b = e.target.closest('[data-k]'); if (b) pkPick(+b.dataset.k); }); }
+    if (all) PK.i = Math.max(0, list.findIndex((m) => m.name === el.value));
+    PK.list = list; PK.i = Math.min(PK.i, list.length - 1); pkPaint(); pkPlace();
+  };
+  const pkPick = (k) => {
+    const el = PK.el, m = PK.list[k];
+    if (!el || !m) return pkClose();
+    el.value = m.name; pkClose();
+    if (el.dataset.act === 'pic-add') el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    else if (el.dataset.field || el.dataset.tfield) el.blur();
+  };
+  document.addEventListener('focusin', (e) => { if (e.target.matches?.('input[data-pick]')) pkOpen(e.target, true); }, true);
+  document.addEventListener('input', (e) => { if (e.target.matches?.('input[data-pick]')) { PK.i = 0; pkOpen(e.target); } }, true);
+  document.addEventListener('keydown', (e) => {
+    if (!PK.box || e.target !== PK.el) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); PK.i = (PK.i + (e.key === 'ArrowDown' ? 1 : -1) + PK.list.length) % PK.list.length; pkPaint(); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { if (e.key === 'Tab' && !PK.el.value) return pkClose(); e.preventDefault(); e.stopPropagation(); pkPick(PK.i); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pkClose(); }
+  }, true);
+  document.addEventListener('focusout', (e) => { if (e.target === PK.el) setTimeout(() => { if (document.activeElement !== PK.el) pkClose(); }, 120); }, true);
+  addEventListener('scroll', pkPlace, { passive: true }); addEventListener('resize', pkPlace);
 
   S.route = parse();
   sync(true);

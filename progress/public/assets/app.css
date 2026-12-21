@@ -837,3 +837,39 @@ table.list tbody tr:hover { background: #f1f8f5; }
 .mn-o b { font-size: 13.5px; color: var(--navy); }
 .mn-o small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mn-o:hover, .mn-o.on { background: rgba(24, 144, 128, .1); }
+
+/* ---------- 21 Dec 2026 round: smooth progress slider, clearer deadlines, narrower progress column ---------- */
+.manual { gap: 14px; margin-top: 14px; }
+.manual .slide-v { min-width: 44px; text-align: right; font-weight: 750; color: var(--navy); font-variant-numeric: tabular-nums; font-size: 14px; }
+input.slide { -webkit-appearance: none; appearance: none; flex: 1; height: 26px; background: transparent; cursor: pointer; margin: 0; touch-action: pan-y; }
+input.slide:disabled { cursor: default; }
+input.slide::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--c, var(--navy)) var(--v, 0%), rgba(19, 40, 63, .1) var(--v, 0%)); }
+input.slide::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(19, 40, 63, .1); }
+input.slide::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--c, var(--navy)); }
+input.slide::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -7px; border-radius: 50%; background: #fff; border: 0;
+  box-shadow: 0 0 0 2px var(--c, var(--navy)), 0 4px 12px -2px rgba(10, 30, 40, .35); transition: transform .35s var(--ease-expo), box-shadow .3s; }
+input.slide::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 0 0 2px var(--c, var(--navy)), 0 4px 12px -2px rgba(10, 30, 40, .35); transition: transform .35s var(--ease-expo); }
+input.slide:hover::-webkit-slider-thumb { transform: scale(1.1); }
+input.slide:active::-webkit-slider-thumb { transform: scale(1.22); box-shadow: 0 0 0 2px var(--c, var(--navy)), 0 0 0 9px rgba(24, 144, 128, .14), 0 6px 16px -4px rgba(10, 30, 40, .4); }
+input.slide:active::-moz-range-thumb { transform: scale(1.22); }
+input.slide:focus-visible { outline: none; }
+input.slide:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--c, var(--navy)), 0 0 0 6px rgba(8, 56, 104, .2); }
+.bigprog .bar i.live { transition: width .12s linear; animation: none; }
+
+/* deadlines: readable labels and a tally that fills the card's foot */
+.due-list .when { width: auto; min-width: 74px; padding: 5px 8px; white-space: nowrap; }
+.dl-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 12px 22px 18px; flex-wrap: wrap; }
+.dl-foot span { display: inline-flex; align-items: baseline; gap: 5px; padding: 6px 10px; border-radius: 11px; background: rgba(255, 255, 255, .8); font-size: 12px; color: var(--muted); }
+.dl-foot b { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dl-foot .late b { color: var(--bad); } .dl-foot .soon b { color: var(--warn); }
+.dl-foot .btn { margin-left: auto; }
+.c-due .sview::after { display: none; }
+
+/* table: progress column sized to its content */
+table.list th.c-prog, table.list td.c-prog { width: 190px; }
+table.list td.c-prog .prog { min-width: 0; max-width: 180px; }
+
+/* people picker sits on top of dialogs too */
+.mention.mpick { z-index: 200; }
+.mention { display: grid; gap: 2px; }
+.mention .mn-o { width: 100%; justify-self: stretch; }
