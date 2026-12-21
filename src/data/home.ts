@@ -55,6 +55,12 @@ export const sparks = [
   [15, 18, 17, 21, 20, 24, 22, 26, 29, 28],
 ];
 
+export const newsSection = {
+  eyebrow: { en: 'News & articles', id: 'Berita & artikel' } as L,
+  title: { en: 'What IEEF has been up to', id: 'Kabar terbaru dari IEEF' } as L,
+  all: { en: 'All news & articles', id: 'Semua berita & artikel' } as L,
+};
+
 export const pubsSection = {
   eyebrow: { en: 'Latest thinking', id: 'Pemikiran terbaru' } as L,
   title: { en: 'Publications & policy briefs', id: 'Publikasi & policy brief' } as L,

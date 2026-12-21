@@ -387,8 +387,10 @@ async function renderEntity(main: HTMLElement, ent: Entity) {
         r.published === false ? h('span', { class: 'pill off' }, 'Hidden') : h('span', { class: 'pill on' }, 'On site'),
         isDeck ? (r.featured ? h('span', { class: 'pill warm' }, 'Live') : autoHeadline ? h('span', { class: 'pill soft', title: 'Newest version; shown because none is marked live' }, 'Live (newest)') : null)
           : isHeadline ? h('span', { class: 'pill warm' }, 'Headline') : r.featured ? h('span', { class: 'pill warm' }, 'Highlight')
-          : autoHeadline ? h('span', { class: 'pill soft', title: 'Newest article; shown as headline because none is pinned' }, 'Headline (newest)') : null),
-        headlineButton(ent, r, () => go(ent.key))));
+          : autoHeadline ? h('span', { class: 'pill soft', title: 'Newest article; shown as headline because none is pinned' }, 'Headline (newest)') : null,
+          ent.key === 'news' && r.on_home ? h('span', { class: 'pill soft', title: 'Chosen for the News & articles row on the home page' }, 'Home page') : null),
+        headlineButton(ent, r, () => go(ent.key)),
+        homeButton(ent, r, rows, () => go(ent.key))));
     }
   };
   search.addEventListener('input', draw);
@@ -420,6 +422,21 @@ function headlineButton(ent: Entity, r: Row, refresh: () => void) {
       : (exclusive ? `New headline set; the previous one was unpinned. ${liveHint()}` : `Highlighted. ${liveHint()}`));
     refresh();
   } }, label);
+}
+
+// choose up to three articles for the home page row under the banner (editors and above)
+function homeButton(ent: Entity, r: Row, rows: Row[], refresh: () => void) {
+  if (ent.key !== 'news' || !can.edit() || !('on_home' in r)) return null;
+  return h('button', { type: 'button', class: `btn small ${r.on_home ? 'ghost' : ''} row-act`, onClick: async () => {
+    if (!r.on_home) {
+      if (r.published === false) return toast('Turn on "Show on website" for this article first.', 'err');
+      if (rows.filter((x) => x.on_home).length >= 3) return toast('Three articles are already on the home page. Remove one of them first.', 'err');
+    }
+    const { error } = await sb.from('news').update({ on_home: !r.on_home }).eq('id', r.id);
+    if (error) return toast(tableErr(error), 'err');
+    toast(r.on_home ? `Removed from the home page; the newest article takes its place. ${liveHint()}` : `Added to the home page. ${liveHint()}`);
+    refresh();
+  } }, r.on_home ? 'Off home page' : 'On home page');
 }
 
 // ---------------------------------------------------------------- editor drawer

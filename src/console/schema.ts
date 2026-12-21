@@ -74,7 +74,7 @@ export const ENTITIES: Entity[] = [
     key: 'news', label: 'News & Article', singular: 'article',
     order: [{ column: 'date', ascending: false }],
     title: (r) => r.title_en || r.title_id, subtitle: (r) => [fmtDate(r.date), r.place].filter(Boolean).join(' · '),
-    defaults: { published: true, featured: false, date: new Date().toISOString().slice(0, 10), place: 'Bandung' },
+    defaults: { published: true, featured: false, on_home: false, date: new Date().toISOString().slice(0, 10), place: 'Bandung' },
     sitePath: (r) => `/news/${r.slug}`,
     fields: [
       { key: 'title_en', label: 'Title (English)', type: 'textarea', pair: 'title', help: 'At least one title is required.' },
@@ -92,6 +92,7 @@ export const ENTITIES: Entity[] = [
       { key: 'source_label', label: 'Source name', type: 'text', help: 'e.g. itb.ac.id, 20 August 2026' },
       { key: 'source_url', label: 'Source link', type: 'url' },
       { key: 'featured', label: 'Headline', type: 'bool', help: 'Pin as the headline on the home page and News page. Only one article at a time; when none is pinned, the newest article is the headline.' },
+      { key: 'on_home', label: 'Show on home page', type: 'bool', help: 'Choose up to three articles for the News & articles row just below the home page banner. Free places show the newest articles, so with none chosen the three newest appear.' },
       published,
     ],
   },
