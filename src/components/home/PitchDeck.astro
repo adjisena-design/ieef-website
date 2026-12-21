@@ -214,7 +214,7 @@ const L = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, v[lang]]));
   .viewer { position: relative; border-radius: var(--r-lg); padding: 14px; background: var(--navy);
     box-shadow: 0 30px 60px -32px rgba(8, 40, 80, .55); outline: none; }
   .viewer:focus-visible { box-shadow: 0 0 0 3px var(--warm), 0 30px 60px -32px rgba(8, 40, 80, .55); }
-  .stage { position: relative; aspect-ratio: 16 / 9; border-radius: calc(var(--r-lg) - 8px); overflow: hidden; background: #f4efe3; }
+  .stage { position: relative; aspect-ratio: 16 / 9; border-radius: calc(var(--r-lg) - 8px); overflow: hidden; background: #fff; }
   .slide { display: block; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .25s ease; }
   .viewer.ready .slide { opacity: 1; }
   .state { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); font-size: .95rem; }
