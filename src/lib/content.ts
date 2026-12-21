@@ -16,6 +16,8 @@ export type Person = {
   photo: string | null; social_url: string | null; sort: number; published: boolean;
   /** A director also listed among the Experts (top of that layer, in Board order). */
   also_expert?: boolean; expertise_en?: string | null; expertise_id?: string | null;
+  /** Board of Directors: the short text beside the card on About (falls back to the bio's first sentences). */
+  summary_en?: string | null; summary_id?: string | null;
 };
 export type Publication = {
   kind: 'policy_brief' | 'research'; slug: string; title: string;

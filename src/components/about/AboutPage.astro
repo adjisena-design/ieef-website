@@ -81,7 +81,7 @@ const facts = [
                 {l.people.map((p) => (
                   <div class="leader">
                     <PersonCard person={p} lang={lang} size="large" cta={A.team.viewProfile[lang]} />
-                    <p class="excerpt">{firstSentences(pick(p, 'bio', lang))}</p>
+                    <p class="excerpt">{pick(p, 'summary', lang) || firstSentences(pick(p, 'bio', lang))}</p>
                   </div>
                 ))}
               </div>
