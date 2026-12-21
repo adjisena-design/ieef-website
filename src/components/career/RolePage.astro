@@ -79,6 +79,7 @@ const poster = media(role.poster);
   li::before { content: ''; position: absolute; left: 4px; top: .62em; width: 10px; height: 10px; border-radius: 3px; background: var(--mint); transform: rotate(45deg); }
   .poster { position: sticky; top: 96px; }
   .poster .eyebrow { margin-bottom: 12px; }
-  .poster :global(img) { width: 100%; height: auto; border-radius: var(--r-md); box-shadow: 0 24px 44px -26px rgba(10, 30, 50, .5); }
-  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 40px; } .poster { position: static; max-width: 360px; } }
+  .poster :global(img) { display: block; width: auto; max-width: 100%; height: auto; max-height: calc(100svh - 150px); margin-inline: auto; border-radius: var(--r-md); box-shadow: 0 24px 44px -26px rgba(10, 30, 50, .5); }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 40px; } .poster { position: static; max-width: 360px; }
+    .poster :global(img) { max-height: none; } }
 </style>
