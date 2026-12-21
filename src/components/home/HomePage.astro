@@ -6,13 +6,14 @@ import Button from '../Button.astro';
 import Icon from '../Icon.astro';
 import Sparkline from '../Sparkline.astro';
 import PitchDeck from './PitchDeck.astro';
+import NewsCard from '../news/NewsCard.astro';
 import heroArt from '../../assets/art/paint_hero.jpg';
 import workArt from '../../assets/art/ieef-at-work.jpg';
 import heroArtMobile from '../../assets/art/paint_mobile.jpg';
 import duskArt from '../../assets/art/paint_dusk.jpg';
 import { t, href, getLang, DASHBOARDS } from '../../i18n/ui';
 import * as H from '../../data/home';
-import { getNews, getBriefs, getResearch, getPartners, getPitchDeck, pick, formatDate, headlineNews } from '../../lib/content';
+import { getNews, getBriefs, getResearch, getPartners, getPitchDeck, pick, formatDate, headlineNews, homeNews } from '../../lib/content';
 import { media } from '../../lib/media';
 
 const lang = getLang(Astro.url);
@@ -20,6 +21,7 @@ const lang = getLang(Astro.url);
 // content (Supabase at build time, snapshot otherwise)
 const [news, briefs, research, partners, deck] = await Promise.all([getNews(), getBriefs(), getResearch(), getPartners(), getPitchDeck()]);
 const latest = headlineNews(news);
+const homeRow = homeNews(news);
 const featured = briefs.find((b) => b.featured) ?? briefs[0];
 const sideBriefs = briefs.filter((b) => b !== featured).slice(0, 2);
 const latestResearch = research.slice(0, 3);
@@ -75,6 +77,18 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
       </div>
     </section>
   </div>
+
+  {homeRow.length > 0 && (
+    <section class="section news-sec" aria-labelledby="home-news">
+      <div class="wrap">
+        <div class="head">
+          <div><p class="eyebrow">{H.newsSection.eyebrow[lang]}</p><h2 id="home-news">{H.newsSection.title[lang]}</h2></div>
+          <Button href={href(lang, '/news-and-article')} variant="ghost" icon="arrow">{H.newsSection.all[lang]}</Button>
+        </div>
+        <div class="news-row">{homeRow.map((n) => <NewsCard item={n} lang={lang} />)}</div>
+      </div>
+    </section>
+  )}
 
   <section class="section">
     <div class="wrap">
@@ -151,11 +165,6 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
           </div>
         </div>
       </div>
-      <a class="news" href={newsHref(latest.slug)}>
-        <time datetime={latest.date}>{formatDate(latest.date, lang)}</time>
-        <span class="nt"><strong>{pick(latest, 'title', lang)}</strong><span>{pick(latest, 'summary', lang)}</span></span>
-        <span class="nb">{t(lang, 'cta.readArticle')}</span>
-      </a>
     </div>
   </section>
 
@@ -308,12 +317,18 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
   .rlist li { display: flex; gap: 16px; padding: 14px 0; border-top: 1px dashed rgba(19, 40, 63, .18); font-size: .94rem; font-weight: 550; color: var(--navy); }
   .rlist li:first-child { border: 0; }
   .rlist b { min-width: 42px; color: var(--warm-ink); font-size: .82rem; padding-top: 2px; }
-  .news { display: flex; gap: 28px; align-items: center; margin-top: 20px; padding: 22px 28px; border-radius: 22px; background: var(--sage); }
-  .news time { font-size: .82rem; font-weight: 700; color: var(--teal-ink); white-space: nowrap; }
-  .nt { display: grid; gap: 2px; }
-  .nt strong { color: var(--navy); font-size: 1.05rem; }
-  .nt span { color: var(--muted); font-size: .88rem; }
-  .nb { margin-left: auto; background: var(--navy); color: #fff; height: 42px; padding: 0 22px; border-radius: var(--r-pill); display: inline-flex; align-items: center; font-weight: 650; font-size: .9rem; white-space: nowrap; }
+
+  /* news & articles row, just below the hero */
+  .news-sec { padding-bottom: 0; }
+  .news-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  @media (max-width: 1000px) {
+    /* swipe through the three cards instead of stacking them */
+    .news-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(78%, 380px); gap: 18px;
+      overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter, 20px);
+      margin-inline: calc(-1 * var(--gutter, 20px)); padding: 4px var(--gutter, 20px) 28px; scrollbar-width: none; }
+    .news-row::-webkit-scrollbar { display: none; }
+    .news-row > :global(*) { scroll-snap-align: start; }
+  }
 
   /* partners */
   .partners-sec { padding-top: 10px; }
@@ -360,8 +375,6 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
     .dusk-title { padding: 20px; }
     .lead { min-height: 440px; padding: 24px; }
     .lead h3 { font-size: 1.45rem; }
-    .news { flex-direction: column; align-items: flex-start; gap: 10px; }
-    .nb { margin-left: 0; }
     .strip { height: 120px; }
     .partners { grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .partners li { height: 70px; padding: 10px; }

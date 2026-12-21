@@ -31,6 +31,8 @@ export type News = {
   summary_en: string | null; summary_id: string | null; body_en: string | null; body_id: string | null;
   image: string | null; source_label: string | null; source_url: string | null; published: boolean;
   legacy_slug?: string | null; featured?: boolean;
+  /** Chosen for the home page strip under the hero (up to three). */
+  on_home?: boolean;
 };
 export type Career = {
   slug: string; title_en: string | null; title_id: string | null; intro_en: string | null; intro_id: string | null;
@@ -94,6 +96,11 @@ export const getNews = async () =>
   (await table<News>('news', 'date.desc', snapNews)).slice().sort((a, b) => b.date.localeCompare(a.date));
 /** The pinned headline article, or the newest one when none is pinned. */
 export const headlineNews = (items: News[]) => items.find((n) => n.featured) ?? items[0];
+/** The home page strip: the articles the team chose (up to three, newest first), topped up with the newest ones. */
+export const homeNews = (items: News[], count = 3) => {
+  const chosen = items.filter((n) => n.on_home).slice(0, count);
+  return [...chosen, ...items.filter((n) => !chosen.includes(n))].slice(0, count);
+};
 export const getCareers = () => table<Career>('careers', 'sort.asc', snapCareers);
 /** The live pitch deck: the version marked live, or the newest published one. */
 export const getPitchDeck = async () => {
