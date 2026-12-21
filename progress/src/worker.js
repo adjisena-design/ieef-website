@@ -48,6 +48,8 @@ const stable = (v) =>
   JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, key) => ((o[key] = x[key]), o), {}) : x));
 const same = (a, b) => stable(a ?? null) === stable(b ?? null);
 const str = (v, max) => String(v ?? '').replace(/\s+$/g, '').slice(0, max);
+const TEAM_URL = 'https://ieef.or.id/team.json';
+const slugOf = (v) => String(v ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 120);
 const line = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 const isDate = (v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v);
 const newId = () => Date.now().toString(36) + randomHex(3);
@@ -117,6 +119,8 @@ export class Board extends DurableObject {
         item_id TEXT, layer TEXT, item_title TEXT, action TEXT, text TEXT);
       CREATE INDEX IF NOT EXISTS log_item ON log(item_id);
     `);
+    // link to a person's biodata on ieef.or.id (team slug), for their photo
+    try { this.sql.exec("ALTER TABLE members ADD COLUMN person TEXT DEFAULT ''"); } catch {}
     if (!this.meta('salt')) this.setMeta('salt', randomHex(16));
     if (!this.meta('version')) this.setMeta('version', '0');
   }
@@ -193,6 +197,7 @@ export class Board extends DurableObject {
       return this.op(me, body);
     }
     if (path === 'history') return this.history(url.searchParams.get('item'));
+    if (path === 'team') return this.team();
     if (path === 'members') return this.members(me, request, body);
     if (path === 'access') {
       if (RANK[me.role] < RANK.admin) return json({ ok: false, error: 'admin' }, 403);
@@ -249,8 +254,8 @@ export class Board extends DurableObject {
       presence: [...this.presence.values()].filter((p) => p.id !== me.id),
       me: { id: me.id, name: me.name, role: me.role, title: me.title, idleLeft: me.idleLeft },
     };
-    if (!since || body.members) out.members = this.sql.exec('SELECT id, name, role, title, disabled FROM members ORDER BY created_at').toArray()
-      .filter((m) => !m.disabled).map(({ id, name, role, title }) => ({ id, name, role, title }));
+    if (!since || body.members) out.members = this.sql.exec('SELECT id, name, role, title, person, disabled FROM members ORDER BY created_at').toArray()
+      .filter((m) => !m.disabled).map(({ id, name, role, title, person }) => ({ id, name, role, title, person }));
     if (!since) out.layers = LAYERS;
     return json(out);
   }
@@ -393,8 +398,22 @@ export class Board extends DurableObject {
 
   // Team and codes. Everyone can read the team list; admins add people, set codes and revoke.
   // Nobody but the owner can touch the owner or make another owner.
+  // The IEEF team (name + portrait) from ieef.or.id/team.json, built with the public site. Kept for 10 minutes.
+  async team() {
+    const now = Date.now();
+    if (!this.teamCache || now - this.teamCache.at > 600000) {
+      try {
+        const res = await fetch(this.env.TEAM_URL || TEAM_URL, { cf: { cacheTtl: 600 } });
+        const list = res.ok ? await res.json() : null;
+        if (Array.isArray(list)) this.teamCache = { at: now, list: list.map((p) => ({ slug: slugOf(p.slug), name: line(p.name, 120),
+          photo: /^https:\/\//.test(p.photo || '') ? String(p.photo) : null })) };
+      } catch {}
+    }
+    return json({ ok: true, team: this.teamCache?.list || [] });
+  }
+
   async members(me, request, b) {
-    const list = () => this.sql.exec('SELECT id, name, role, title, disabled, created_at, created_by, last_seen FROM members ORDER BY created_at').toArray();
+    const list = () => this.sql.exec('SELECT id, name, role, title, person, disabled, created_at, created_by, last_seen FROM members ORDER BY created_at').toArray();
     if (request.method === 'GET') return json({ ok: true, me, members: list() });
     if (RANK[me.role] < RANK.admin) return json({ ok: false, error: 'admin' }, 403);
     const target = b.id ? this.sql.exec('SELECT * FROM members WHERE id = ?', String(b.id)).toArray()[0] : null;
@@ -421,8 +440,8 @@ export class Board extends DurableObject {
       if (h.error) return json({ ok: false, error: h.error }, 400);
       let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'anggota';
       while (this.sql.exec('SELECT 1 FROM members WHERE id = ?', id).toArray().length) id += '-2';
-      this.sql.exec('INSERT INTO members (id, name, role, title, hash, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        id, name, role && role !== 'owner' ? role : 'editor', line(b.title, 60), h.hash, new Date().toISOString(), me.name);
+      this.sql.exec('INSERT INTO members (id, name, role, title, person, hash, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        id, name, role && role !== 'owner' ? role : 'editor', line(b.title, 60), slugOf(b.person), h.hash, new Date().toISOString(), me.name);
       note(`member-add:${name}`);
     } else if (!target) {
       return json({ ok: false, error: 'input' }, 400);
@@ -438,7 +457,8 @@ export class Board extends DurableObject {
       if (!name) return json({ ok: false, error: 'name' }, 400);
       if (this.sql.exec('SELECT 1 FROM members WHERE lower(name) = lower(?) AND id != ?', name, target.id).toArray().length) return json({ ok: false, error: 'name-used' }, 409);
       const newRole = target.role === 'owner' ? 'owner' : role || target.role;
-      this.sql.exec('UPDATE members SET name = ?, role = ?, title = ? WHERE id = ?', name, newRole, b.title !== undefined ? line(b.title, 60) : target.title, target.id);
+      this.sql.exec('UPDATE members SET name = ?, role = ?, title = ?, person = ? WHERE id = ?', name, newRole,
+        b.title !== undefined ? line(b.title, 60) : target.title, b.person !== undefined ? slugOf(b.person) : (target.person || ''), target.id);
       note(`member-edit:${name}`);
     } else if (b.op === 'revoke' || b.op === 'restore') {
       if (target.role === 'owner' || target.id === me.id) return json({ ok: false, error: 'self' }, 400);

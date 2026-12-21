@@ -16,7 +16,7 @@ let me: Staff | null = null;
 let current = 'overview';
 let pollTimer: number | undefined;
 
-const ROLE_LABEL: Record<Role, string> = { owner: 'Owner', admin: 'Admin', editor: 'Editor', contributor: 'Contributor' };
+const ROLE_LABEL: Record<Role, string> = { owner: 'Superadmin', admin: 'Admin', editor: 'Editor', contributor: 'Contributor' };
 const ROLE_HELP: Record<string, string> = {
   admin: 'Everything, including managing editor and contributor codes and deleting content.',
   editor: 'Creates and edits content, reads messages, approves drafts and publishes.',
@@ -255,7 +255,7 @@ function renderPublish(box: HTMLElement, s: any) {
   box.append(h('div', { class: 'pub-text' },
     h('h2', {}, autoOn ? 'Website updates' : 'Publish to the website'),
     building
-      ? h('p', {}, failed ? `The rebuild request was refused (HTTP ${s.last_response.status}). Ask the owner to check the deploy hook.`
+      ? h('p', {}, failed ? `The rebuild request was refused (HTTP ${s.last_response.status}). Ask the Superadmin to check the deploy hook.`
           : `Rebuild started ${ago(s.last_at)} ${s.last_auto ? `automatically after ${s.last_by ? s.last_by + "'s" : 'the latest'} changes` : `by ${s.last_by ?? 'someone'}`}. The site is usually live about ${Math.max(1, Math.ceil(BUILD_MIN - since))} min from now.`)
       : h('p', {}, s.pending_changes > 0
           ? `${s.pending_changes} saved change${s.pending_changes === 1 ? '' : 's'} not yet on the website.${autoOn && s.auto_at ? ` The website rebuilds by itself ${autoWhen(s.auto_at)}.` : ''}`
@@ -279,7 +279,7 @@ function renderPublish(box: HTMLElement, s: any) {
   if (building && !failed) {
     const abort = h('button', { type: 'button', class: 'btn danger-ghost' }, 'Abort');
     abort.addEventListener('click', async () => {
-      if (!s.abort_configured) return toast('Abort is not set up yet. The owner needs to add a Cloudflare API token in Website settings below.', 'err');
+      if (!s.abort_configured) return toast('Abort is not set up yet. The Superadmin needs to add a Cloudflare API token in Website settings below.', 'err');
       if (!(await confirmBox('Abort this rebuild?', 'The website stays exactly as it is now. Saved changes remain in the console and go live with the next change or the next time someone presses Publish.', 'Abort rebuild'))) return;
       abort.disabled = true; abort.textContent = 'Aborting...';
       const { data, error } = await sb.functions.invoke('cancel-build', { method: 'POST' });
@@ -312,7 +312,7 @@ function renderHookSettings(configured: boolean, abortConfigured: boolean) {
     catch (e: any) { toast(e.message, 'err'); auto.checked = !auto.checked; }
   });
   return h('section', { class: 'card' },
-    h('h2', {}, 'Website settings (owner only)'),
+    h('h2', {}, 'Website settings (Superadmin only)'),
     h('label', { class: 'check', style: 'display:flex;gap:10px;align-items:flex-start;margin-bottom:18px' }, auto,
       h('span', {}, h('b', {}, 'Update the website automatically. '), h('span', { class: 'muted' }, 'About a minute after the last change to anything shown on the site, it rebuilds by itself. Hidden items and drafts waiting for review never go live.'))),
     h('p', { class: 'muted' }, configured ? 'Deploy hook: set. Paste a new one only if you replace it.' : 'Paste the Cloudflare deploy hook URL to enable the Publish button.'),

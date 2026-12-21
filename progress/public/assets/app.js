@@ -21,7 +21,7 @@
   };
   const CLOSED = new Set(['Selesai', 'Batal', 'Ditolak', 'Diterima']);
   const MIX_COLOR = { idle: '#b9b6ad', go: '#4a6fb0', wait: '#d79a2b', done: '#2e9a63', bad: '#c2493f' };
-  const ROLE = { owner: 'Pemilik', admin: 'Admin', editor: 'Editor', viewer: 'Pemantau' };
+  const ROLE = { owner: 'Superadmin', admin: 'Admin', editor: 'Editor', viewer: 'Pemantau' };
   const RANK = { viewer: 0, editor: 1, admin: 2, owner: 3 };
   const FIELD_LABEL = { title: 'Judul', status: 'Status', leader: 'Team leader', pics: 'PIC', partner: 'Mitra / pemberi dana', scheme: 'Skema',
     value: 'Nilai', start: 'Mulai', due: 'Tenggat', summary: 'Ringkasan', link: 'Tautan dokumen', progress: 'Progres', priority: 'Prioritas' };
@@ -32,13 +32,34 @@
     route: { name: 'overview' }, filters: { q: '', status: '', person: '', archived: false }, history: null,
     active: true, timer: null, online: true, ready: false,
     lview: (() => { try { return localStorage.getItem('ieef-lview') || 'table'; } catch (e) { return 'table'; } })(),
-    big: false, flash: new Map(),
+    big: false, flash: new Map(), bio: [],
   };
 
   // ---------- helpers ----------
   const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const colorOf = (n) => { let h = 0; for (const ch of String(n)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return AV_COLORS[h % AV_COLORS.length]; };
-  const av = (n, live) => `<span class="av${live ? ' live' : ''}" style="background:${colorOf(n)}" title="${esc(n)}">${esc(initials(n))}</span>`;
+  // Photos come from each person's biodata on ieef.or.id/about-us. A board member is linked to it in Tim & Akses;
+  // until then a name that matches exactly one team member (word by word, ignoring titles) is used.
+  const HONORIFIC = new Set(['dr', 'prof', 'ir', 'pak', 'bu', 'ibu', 'bapak', 'mas', 'mbak', 'kak']);
+  const words = (n) => String(n || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
+  const matchBio = (n) => {
+    const q = words(n).filter((w) => !HONORIFIC.has(w)); if (!q.length) return null;
+    const hits = S.bio.filter((p) => { const w = words(p.name); return q.every((x) => w.some((y) => y.startsWith(x))); });
+    return hits.length === 1 ? hits[0] : null;
+  };
+  const bioOfMember = (m) => (m.person ? S.bio.find((p) => p.slug === m.person) : matchBio(m.name)) || null;
+  const photoMemo = new Map();
+  const photoOf = (n) => {
+    if (!S.bio.length || !n) return null;
+    const key = String(n).toLowerCase();
+    if (photoMemo.has(key)) return photoMemo.get(key);
+    const m = S.members.find((x) => x.name.toLowerCase() === key);
+    const p = m ? bioOfMember(m) : matchBio(n);
+    const url = p && p.photo ? p.photo : null;
+    photoMemo.set(key, url); return url;
+  };
+  const avStyle = (n) => { const u = photoOf(n); return u ? `background:${colorOf(n)} url('${esc(u)}') center 18% / cover no-repeat` : `background:${colorOf(n)}`; };
+  const av = (n, live) => `<span class="av${live ? ' live' : ''}${photoOf(n) ? ' pic' : ''}" style="${avStyle(n)}" title="${esc(n)}">${photoOf(n) ? '' : esc(initials(n))}</span>`;
   const rupiah = (v) => (v == null || v === '' ? '' : 'Rp ' + Number(v).toLocaleString('id-ID'));
   const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
   const days = (iso) => (iso ? Math.round((new Date(iso + 'T00:00:00') - today()) / 86400000) : null);
@@ -77,6 +98,14 @@
   const editorOf = (key) => S.presence.find((p) => p.editing === key);
 
   let toastT;
+  const loadBio = async () => {
+    try { const j = await api('team'); if (j && j.ok && Array.isArray(j.team) && j.team.length) { S.bio = j.team; photoMemo.clear(); render(); renderMe(); } } catch (e) {}
+  };
+  document.addEventListener('change', (e) => {
+    const sel = e.target.closest && e.target.closest('select[data-bio]'); if (!sel) return;
+    const name = sel.form && sel.form.elements.name; const p = S.bio.find((x) => x.slug === sel.value);
+    if (name && p && !name.value.trim()) name.value = p.name.split(',')[0].replace(/^((Prof|Dr|Ir|H|Hj)\.\s*)+/g, '').trim().slice(0, 40);
+  });
   const toast = (msg, err) => {
     const t = $('#toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('on');
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), err ? 4500 : 2400);
@@ -108,7 +137,7 @@
       for (const it of j.items) { absorb(it); changed = true; }
       if (j.log.length && S.ready && !j.full) noticeLog(j.log);
       if (j.log.length) { S.log = [...j.log, ...S.log].filter((l, i, a) => a.findIndex((x) => x.id === l.id) === i).sort((a, b) => b.id - a.id).slice(0, 300); changed = true; }
-      if (j.members) { S.members = j.members; changed = true; }
+      if (j.members) { S.members = j.members; photoMemo.clear(); changed = true; }
       if (j.layers) S.layers = j.layers;
       const pres = JSON.stringify(j.presence.map((p) => [p.id, p.view, p.editing]));
       if (pres !== S._pres) { S._pres = pres; changed = true; }
@@ -116,7 +145,7 @@
       S.me = j.me;
       S.version = j.version;
       if (S.route.name === 'item' && S.history && j.log.some((l) => l.item_id === S.route.id)) S.history = null;
-      if (!S.ready) { S.ready = true; changed = true; }
+      if (!S.ready) { S.ready = true; changed = true; loadBio(); }
       if (changed) render();
     } catch (e) {
       if (e.message === 'locked') return;
@@ -242,8 +271,9 @@
     $$('.tabs a').forEach((a) => (a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     moveThumb();
     renderHere();
-    if (S.me) $('#me').innerHTML = `${av(S.me.name)}<span>${esc(S.me.name)} <small>· ${esc(ROLE[S.me.role])}</small></span>`;
+    renderMe();
   };
+  const renderMe = () => { if (S.me) $('#me').innerHTML = `${av(S.me.name)}<span>${esc(S.me.name)}</span>`; };
 
   // view header: the dusk painting in a rounded card, text on navy glass (as the research door on ieef.or.id)
   const hero = (title, sub, act) => `<section class="hero"><div class="hero-tx"><p class="eyebrow">Dashboard Progres IEEF</p><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${act ? `<div class="hero-act">${act}</div>` : ''}</section>`;
@@ -485,7 +515,7 @@
     const acc = T?.access;
     return `${hero('Tim &amp; <em>Akses</em>', 'Setiap orang punya kode 6 digit sendiri. Kode tidak pernah disimpan atau ditampilkan; hanya sidik acaknya.', isAdmin() ? '<button class="btn warm" data-act="m-add">+ Tambah anggota</button>' : '')}
       <section class="card"><div class="card-b tscroll">${mem ? `<table class="members"><thead><tr><th>Nama</th><th>Peran</th><th>Terakhir aktif</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="empty">Memuat…</p>'}
-        <p class="muted" style="font-size:12.5px;margin:14px 0 0"><b>Pemilik</b> dan <b>Admin</b>: kelola anggota, hapus pekerjaan, lihat log akses. <b>Editor</b>: tambah dan ubah pekerjaan. <b>Pemantau</b>: hanya melihat.</p></div></section>
+        <p class="muted" style="font-size:12.5px;margin:14px 0 0"><b>Superadmin</b> dan <b>Admin</b>: kelola anggota, hapus pekerjaan, lihat log akses. <b>Editor</b>: tambah dan ubah pekerjaan. <b>Pemantau</b>: hanya melihat.</p></div></section>
       ${isAdmin() ? `<section class="card" style="margin-top:16px"><div class="card-h"><h2>Log akses</h2><span class="muted" style="font-size:12.5px">300 kejadian terakhir</span></div><div class="card-b tscroll">
         ${acc ? (acc.length ? `<table class="members log"><thead><tr><th>Waktu</th><th>Orang</th><th>Kejadian</th><th>Lokasi</th><th>Perangkat</th><th>IP</th></tr></thead><tbody>
           ${acc.map((e) => `<tr><td style="white-space:nowrap">${esc(new Date(e.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(e.name || '—')}</td><td>${EVENT(e.kind)}</td><td>${esc(e.place || '—')}</td><td>${esc(device(e.ua))}</td><td class="muted">${esc(e.ip || '')}</td></tr>`).join('')}
@@ -524,10 +554,15 @@
   const memberOp = async (body) => {
     const j = await api('members', body);
     if (!j.ok) { toast(ERR[j.error] || 'Gagal menyimpan.', true); return false; }
-    S.team.members = j.members; render(); sync(true); return true;
+    S.team.members = j.members; S.members = j.members.filter((m) => !m.disabled); photoMemo.clear(); render(); renderMe(); sync(true); return true;
   };
   const codeField = (label) => `<label class="fld"><span class="lbl">${label}</span><div class="codebox"><input class="inp" name="code" inputmode="numeric" pattern="\\d{6}" maxlength="6" required autocomplete="off" value="${randomCode()}"><button type="button" class="btn" data-act="regen">Acak</button></div>
     <span class="muted" style="font-size:12.5px">Berikan kode ini langsung ke orangnya (jangan di grup). Setelah disimpan, kode tidak bisa dilihat lagi.</span></label>`;
+  const bioSelect = (cur, name) => {
+    const pick = cur || (name ? matchBio(name)?.slug : '') || '';
+    return `<label class="fld"><span class="lbl">Biodata di ieef.or.id</span><select class="sel" name="person" data-bio><option value="">Belum ditautkan</option>${S.bio.map((p) => `<option value="${esc(p.slug)}"${p.slug === pick ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <span class="muted" style="font-size:12.5px">Foto dan nama di dashboard ikut biodata tim di halaman About Us.</span></label>`;
+  };
   const roleSelect = (cur) => `<label class="fld"><span class="lbl">Peran</span><select class="sel" name="role">${['admin', 'editor', 'viewer'].concat(S.me.role === 'owner' && cur === 'owner' ? ['owner'] : []).map((r) => `<option value="${r}"${r === cur ? ' selected' : ''}>${ROLE[r]}</option>`).join('')}</select></label>`;
 
   const newItemDialog = (layer) => form(`<form method="dialog"><h2>Tambah pekerjaan</h2>
@@ -683,11 +718,12 @@
     } else if (act === 'regen') { const inp = b.parentElement.querySelector('input'); inp.value = randomCode(); }
     else if (act === 'm-add') {
       form(`<form method="dialog"><h2>Tambah anggota</h2>
+        ${bioSelect('')}
         <label class="fld"><span class="lbl">Nama</span><input class="inp" name="name" required maxlength="40" placeholder="Nama panggilan"></label>
         <label class="fld"><span class="lbl">Jabatan (opsional)</span><input class="inp" name="title" maxlength="60" placeholder="mis. Peneliti, Direktur Eksekutif"></label>
         ${roleSelect('editor')}${codeField('Kode 6 digit')}
         <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">Tambah</button></div></form>`,
-      (v) => memberOp({ op: 'add', name: v.name, title: v.title, role: v.role, code: v.code }));
+      (v) => memberOp({ op: 'add', name: v.name, title: v.title, role: v.role, code: v.code, person: v.person || '' }));
     } else if (act.startsWith('m-')) {
       const id = b.closest('[data-member]').dataset.member;
       const m = (S.team?.members || []).find((x) => x.id === id);
@@ -697,8 +733,9 @@
       else if (act === 'm-edit') form(`<form method="dialog"><h2>Ubah ${esc(m.name)}</h2>
         <label class="fld"><span class="lbl">Nama</span><input class="inp" name="name" required maxlength="40" value="${esc(m.name)}"></label>
         <label class="fld"><span class="lbl">Jabatan</span><input class="inp" name="title" maxlength="60" value="${esc(m.title || '')}"></label>
+        ${bioSelect(m.person, m.name)}
         ${m.role === 'owner' ? '' : roleSelect(m.role)}
-        <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">Simpan</button></div></form>`, (v) => memberOp({ op: 'edit', id, name: v.name, title: v.title, role: v.role }));
+        <div class="acts"><button class="btn ghost" value="cancel" formnovalidate>Batal</button><button class="btn primary">Simpan</button></div></form>`, (v) => memberOp({ op: 'edit', id, name: v.name, title: v.title, role: v.role, person: v.person || '' }));
       else if (act === 'm-revoke') { if (await confirmBox(`Cabut akses ${m.name}?`, 'Kodenya langsung tidak bisa dipakai dan sesinya di semua perangkat berakhir. Bisa dipulihkan lagi nanti.')) memberOp({ op: 'revoke', id }); }
       else if (act === 'm-restore') memberOp({ op: 'restore', id });
       else if (act === 'm-signout') { if (await memberOp({ op: 'signout', id })) toast(`${m.name} dikeluarkan dari semua perangkat`); }
@@ -944,8 +981,8 @@
       let el = hp.querySelector(`[data-here="${CSS.escape(p.id)}"]`);
       if (!el) {
         el = document.createElement('button'); el.type = 'button';
-        el.className = 'here-av arrive'; el.dataset.here = p.id; el.style.background = colorOf(p.name);
-        el.innerHTML = `<span>${esc(initials(p.name))}</span><em></em>`;
+        el.className = 'here-av arrive'; el.dataset.here = p.id; el.style.cssText = avStyle(p.name);
+        el.innerHTML = `<span>${photoOf(p.name) ? '' : esc(initials(p.name))}</span><em></em>`;
         hp.appendChild(el);
         setTimeout(() => el.classList.remove('arrive'), 1300);
         if (hereKnown) toast(p.name + ' online');
