@@ -1387,9 +1387,12 @@
             cta: canEdit() ? '<button class="btn sm" data-act="new">+ Pekerjaan</button>' : '',
             ghost: ghostRows([['5 hari', 'Draf bab 2 kajian', 'Tahapan · PIC', 'project'], ['12 hari', 'Anggaran proposal', 'Team leader', 'proposal']]) })}</section>`;
   };
+  const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mentionRe = () => { const names = S.members.map((m) => esc(m.name)).sort((a, b) => b.length - a.length).map(reEsc);
+    return new RegExp(`(^|\\s)@(${names.length ? names.join('|') + '|' : ''}[\\p{L}][\\p{L}.]*)`, 'gu'); };
   const postHtml = (p) => {
     const mine = p.by_id === S.me?.id || isAdmin();
-    const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/(^|\s)@([\p{L}][\p{L}.]*)/gu, '$1<b class="at">@$2</b>');
+    const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(mentionRe(), (all, pre, n) => `${pre}<b class="at">@${n}</b>`);
     const open = S.openPost === p.id;
     return `<li class="post${p.pinned ? ' pinned' : ''}" data-key="post-${p.id}" data-flip>
       <div class="post-h">${av(p.by)}<div><b>${esc(p.by)}</b><small>${esc(ago(p.at))}${p.pinned ? ' · disematkan' : ''}</small></div>
@@ -1724,6 +1727,57 @@
     };
     if (doc.readyState === 'complete') go(); else fr.addEventListener('load', go, { once: true });
   }
+
+  // ----- @mention picker: typing @ in a post or reply lists the members (photo, name), arrows and Enter to pick -----
+  const MN = { el: null, box: null, list: [], i: 0, start: 0 };
+  const fold = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const mentionable = (el) => el && (el.matches('textarea[data-key="post-in"]') || el.matches('form[data-form="reply"] input'));
+  const mnClose = () => { MN.box?.remove(); MN.box = null; MN.el = null; MN.list = []; };
+  const mnPaint = () => {
+    if (!MN.box) return;
+    MN.box.innerHTML = MN.list.map((m, k) => `<button type="button" role="option" class="mn-o${k === MN.i ? ' on' : ''}" aria-selected="${k === MN.i}" data-k="${k}">${av(m.name)}<span><b>${esc(m.name)}</b>${m.title ? `<small>${esc(m.title)}</small>` : ''}</span></button>`).join('');
+    MN.box.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const mnPlace = () => {
+    if (!MN.box || !MN.el) return;
+    const r = MN.el.getBoundingClientRect();
+    const below = innerHeight - r.bottom > 240;
+    MN.box.style.left = Math.max(8, Math.min(r.left, innerWidth - 300)) + 'px';
+    MN.box.style.top = below ? r.bottom + 6 + 'px' : '';
+    MN.box.style.bottom = below ? '' : innerHeight - r.top + 6 + 'px';
+  };
+  const mnCheck = (el) => {
+    const pos = el.selectionStart, before = el.value.slice(0, pos);
+    const m = before.match(/(^|\s)@([^\s@]{0,30})$/u);
+    if (!m) return mnClose();
+    const q = fold(m[2]);
+    const list = S.members.filter((x) => x.id !== S.me?.id || q).filter((x) => !q || fold(x.name).includes(q) || x.name.toLowerCase().split(/\s+/).some((w) => fold(w).startsWith(q)))
+      .sort((a, b) => (fold(a.name).startsWith(q) ? 0 : 1) - (fold(b.name).startsWith(q) ? 0 : 1) || a.name.localeCompare(b.name)).slice(0, 8);
+    if (!list.length) return mnClose();
+    if (MN.el !== el || !MN.box) { mnClose(); MN.el = el; MN.box = document.createElement('div'); MN.box.className = 'mention'; MN.box.setAttribute('role', 'listbox'); MN.box.setAttribute('aria-label', 'Sebut anggota'); document.body.appendChild(MN.box);
+      MN.box.addEventListener('mousedown', (e) => { e.preventDefault(); const b = e.target.closest('[data-k]'); if (b) mnPick(+b.dataset.k); }); }
+    MN.list = list; MN.i = Math.min(MN.i, list.length - 1); MN.start = pos - m[2].length - 1;
+    mnPaint(); mnPlace();
+  };
+  const mnPick = (k) => {
+    const el = MN.el, m = MN.list[k];
+    if (!el || !m) return mnClose();
+    const pos = el.selectionStart, ins = '@' + m.name + ' ';
+    el.value = el.value.slice(0, MN.start) + ins + el.value.slice(pos);
+    const c = MN.start + ins.length; el.setSelectionRange(c, c); el.focus();
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    mnClose();
+  };
+  document.addEventListener('input', (e) => { if (mentionable(e.target)) { if (!MN.box) MN.i = 0; mnCheck(e.target); } }, true);
+  document.addEventListener('keydown', (e) => {
+    if (!MN.box || e.target !== MN.el) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); MN.i = (MN.i + (e.key === 'ArrowDown' ? 1 : -1) + MN.list.length) % MN.list.length; mnPaint(); }
+    else if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); e.stopPropagation(); mnPick(MN.i); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); mnClose(); }
+  }, true);
+  document.addEventListener('focusout', (e) => { if (e.target === MN.el) setTimeout(() => { if (document.activeElement !== MN.el) mnClose(); }, 120); }, true);
+  document.addEventListener('click', (e) => { if (MN.el && mentionable(e.target) && e.target === MN.el) mnCheck(MN.el); }, true);
+  addEventListener('scroll', mnPlace, { passive: true }); addEventListener('resize', mnPlace);
 
   S.route = parse();
   sync(true);
