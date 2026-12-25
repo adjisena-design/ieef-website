@@ -318,5 +318,25 @@
   "expertise_id": "Manajemen Kampanye dan Proyek",
   "summary_en": null,
   "summary_id": null
+ },
+ {
+  "slug": "sudarso-kaderi-wiryono",
+  "name": "Prof. Dr. Sudarso Kaderi Wiryono",
+  "group": "researcher",
+  "role_en": "Co-founder and Former Dean, SBM ITB",
+  "role_id": "Salah Satu Pendiri dan Mantan Dekan, SBM ITB",
+  "bio_en": "Sudarso Kaderi Wiryono is one of the founders of the School of Business and Management, Institut Teknologi Bandung (SBM ITB), and served as its Dean from 2010 to 2020. An educator since 1979, he taught financial management in ITB's MBA programme from 1990 and led the school's Business Risk and Finance expertise group. Earlier in his career he served on the Board of Directors of Garuda Indonesia (1996–1998).\n\nHis research covers risk management, financial management, and Islamic finance and banking. He holds a doctorate (1985) and a master's degree (1982) in business administration from Université d'Aix-Marseille III, France, and a bachelor's degree in industrial engineering from Institut Teknologi Bandung (1979).",
+  "bio_id": "Sudarso Kaderi Wiryono adalah salah satu pendiri Sekolah Bisnis dan Manajemen Institut Teknologi Bandung (SBM ITB), serta menjabat Dekan pada 2010–2020. Menjadi pendidik sejak 1979, ia mengajar manajemen keuangan di program MBA ITB mulai 1990 dan pernah memimpin kelompok keahlian Risiko Bisnis dan Keuangan. Sebelumnya, ia pernah menjadi anggota Direksi Garuda Indonesia (1996–1998).\n\nPenelitiannya mencakup manajemen risiko, manajemen keuangan, serta keuangan dan perbankan syariah. Ia meraih gelar doktor (1985) dan magister (1982) administrasi bisnis dari Université d'Aix-Marseille III, Prancis, serta sarjana teknik industri dari Institut Teknologi Bandung (1979).",
+  "photo": "repo:migrated/people/sudarso-kaderi-wiryono.webp",
+  "social_url": "https://id.linkedin.com/in/sudarso-kaderi-05417225",
+  "sort": 16,
+  "published": true,
+  "layer": "advisory",
+  "layer_pos": 3,
+  "also_expert": false,
+  "expertise_en": null,
+  "expertise_id": null,
+  "summary_en": null,
+  "summary_id": null
  }
 ]
