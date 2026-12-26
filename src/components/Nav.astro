@@ -272,7 +272,7 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
     opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: 50% 0;
     transition: opacity .18s ease, transform .3s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .18s; }
   .sr-pop[data-open]:not(:empty) { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-  .sr-pop :global(.sr-h) { padding: 8px 10px 4px; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--teal-ink); }
+  .sr-pop :global(.sr-h) { padding: 8px 10px 4px; font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--teal-ink); }
   .sr-pop :global(.sr-item) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 12px; border-radius: 11px; color: #1d3550; font-size: .9rem; font-weight: 550; }
   .sr-pop :global(.sr-item.hot) { background: rgba(8, 56, 104, .07); color: var(--navy); }
   .sr-pop :global(.sr-t) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -342,5 +342,15 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
     .burger { width: 40px; height: 40px; }
     .bar.searching .logo { display: none; }
     .sr-pop { min-width: 0; }
+  }
+
+  /* Touch screens: every header control answers a 44px finger. The logo and the language switch keep their
+     size and gain an invisible margin; the search and menu buttons grow from 40 to 44px. */
+  @media (pointer: coarse) {
+    .logo, .lang { position: relative; }
+    .logo::after, .lang::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 44px; translate: 0 -50%; }
+    .srch { flex-basis: 44px; }
+    .srch input { height: 44px; }
+    .burger { width: 44px; height: 44px; }
   }
 </style>

@@ -258,7 +258,7 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
   .lake-panel > * { padding: 0 24px; border-left: 1px solid rgba(255, 255, 255, .22); }
   .lake-panel > :first-child { border: 0; padding-left: 0; }
   .latest { display: grid; gap: 6px; }
-  .latest .k { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--warm-soft); }
+  .latest .k { font-size: .75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--warm-soft); }
   .latest .t { font-size: .97rem; font-weight: 650; line-height: 1.35; }
   .stat b { display: block; font-size: 2.25rem; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
   .stat span { font-size: .8rem; opacity: .85; }
@@ -281,7 +281,7 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
   .dash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
   .dash { display: flex; flex-direction: column; transition: transform .15s ease; }
   .dash:hover { transform: translateY(-3px); }
-  .dash .tag { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warm-soft); }
+  .dash .tag { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--warm-soft); }
   .dash h3 { color: #fff; margin: 8px 0 18px; min-height: 48px; }
   .dash .go { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .18); font-size: .85rem; font-weight: 650; }
 
@@ -297,6 +297,10 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
     .dash-dots { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
     .dash-dots button { width: 8px; height: 8px; padding: 0; border-radius: 4px; background: rgba(255, 255, 255, .4); transition: width .3s var(--ease-out), background-color .3s; }
     .dash-dots button[aria-current='true'] { width: 24px; background: var(--warm-soft); }
+    /* the dot stays 8px; its touch area is 44px tall and reaches half-way to its neighbours */
+    .dash-dots { gap: 16px; }
+    .dash-dots button { position: relative; }
+    .dash-dots button::after { content: ''; position: absolute; inset: -18px -8px; }
   }
 
   /* publications */
@@ -363,7 +367,7 @@ const strip = await getImage({ src: heroArt, width: 2000, format: 'webp', qualit
     /* number and label side by side; the label wraps onto two short lines next to the number */
     .stat { display: flex; align-items: center; gap: 7px; }
     .stat b { font-size: 1.6rem; flex: none; }
-    .stat span { font-size: .72rem; line-height: 1.2; max-width: 9ch; }
+    .stat span { font-size: .75rem; line-height: 1.2; max-width: 9ch; }
     .about { grid-template-columns: 1fr; gap: 28px; margin-bottom: 28px; }
     .frame { height: 280px; }
     .services { gap: 12px; }

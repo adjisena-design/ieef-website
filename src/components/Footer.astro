@@ -54,6 +54,14 @@ const year = new Date().getFullYear();
   .base { display: flex; justify-content: space-between; gap: 16px; margin-top: 60px; padding-top: 24px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: .8rem; color: #8aa0b3; }
   .sep { margin: 0 10px; opacity: .6; }
   .console { color: #9fb3c4; }
+  /* Touch screens: each footer link is a 44px row of its own (it was 18px of text, 28px apart). */
+  @media (pointer: coarse) {
+    li:has(> a) { margin-bottom: 0; }
+    li > a, .console { display: inline-block; padding: 13px 0; }
+    li.social { gap: 24px; }
+    li:not(:has(> a)) { margin: 8px 0 10px; }
+    h2 { margin-bottom: 6px; }
+  }
   @media (max-width: 860px) {
     .cols { grid-template-columns: 1fr 1fr; gap: 28px; }
     .brand { grid-column: 1 / -1; }

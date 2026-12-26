@@ -49,7 +49,7 @@ const roles = (await getCareers()).sort((a, b) => Number(b.is_open) - Number(a.i
   .role { display: flex; align-items: center; justify-content: space-between; gap: 28px; padding: 26px 30px; border-radius: var(--r-lg);
     background: var(--paper-card); border: 1px solid rgba(19, 40, 63, .08); transition: transform .3s var(--ease-out, ease), box-shadow .3s var(--ease-out, ease); }
   .role:hover { transform: translateY(-3px); box-shadow: 0 22px 40px -26px rgba(10, 40, 60, .45); }
-  .status { display: inline-block; padding: 4px 10px; border-radius: var(--r-pill); background: #d6eadf; color: #1d6b4f; font-size: .72rem; font-weight: 700;
+  .status { display: inline-block; padding: 4px 10px; border-radius: var(--r-pill); background: #d6eadf; color: #1d6b4f; font-size: .75rem; font-weight: 700;
     letter-spacing: .08em; text-transform: uppercase; }
   .status.closed { background: #ece6db; color: var(--muted); }
   h3 { margin: 10px 0 8px; font-size: 1.25rem; }
