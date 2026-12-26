@@ -210,7 +210,7 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
   /* The spacer keeps the bar's room in the hero; the bar itself is lifted to <body> and pinned. */
   .nav-space { height: 86px; }
   .navbar { --k: 0; position: fixed; top: 0; left: 0; right: 0; z-index: 80; pointer-events: none;
-    padding-top: calc(18px - var(--k) * 8px); view-transition-name: navbar; }
+    padding-top: calc(18px - var(--k) * 8px); }
   .nav-in { position: relative; }
   .navbar .bar, .navbar .drawer, .skip { pointer-events: auto; }
   :global(html) { scroll-padding-top: 96px; }
@@ -224,7 +224,12 @@ const isActive = (p: string) => (p === '/' ? here === '/' : here.startsWith(p) |
     height: calc(68px - var(--k) * 10px); max-width: calc(100% - var(--k) * var(--shrink, 0px));
     padding: 0 calc(14px - var(--k) * 4px) 0 calc(22px - var(--k) * 6px);
     border-radius: calc(var(--r-md) + var(--k) * 9px);
-    background: rgba(255, 255, 255, calc(.42 + var(--k) * .5));
+    /* The page-transition name sits on the bar itself, not on .navbar: a named element cuts its
+       children's backdrop blur off from the page behind, which left the bar see-through with page
+       text showing in it (seen in Safari on iPhone and iPad, and in Chrome). The scrolled bar is
+       also a little more solid, for the moments a browser draws no blur. */
+    view-transition-name: navbar;
+    background: rgba(255, 255, 255, calc(.42 + var(--k) * .53));
     border-color: rgba(255, 255, 255, calc(.25 + var(--k) * .45));
     box-shadow: 0 calc(var(--k) * 18px) 40px -22px rgba(10, 30, 40, calc(var(--k) * .5)); }
   .logo { flex: none; }
