@@ -234,7 +234,8 @@ const L = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, v[lang]]));
   .bar { display: flex; align-items: center; gap: 16px; padding: 14px 6px 2px; color: #fff; }
   .count { font-size: .9rem; min-width: 64px; font-variant-numeric: tabular-nums; opacity: .9; }
   .count b { font-weight: 750; }
-  .seek { flex: 1; accent-color: var(--warm); height: 4px; cursor: pointer; }
+  /* 24px tall so the bar is easy to grab (44px on touch screens); the browser still draws the thin track in its middle */
+  .seek { flex: 1; accent-color: var(--warm); height: 24px; cursor: pointer; }
   .seek:disabled { opacity: .4; }
   .full { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: var(--r-pill);
     color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .22); font: inherit; font-size: .85rem; font-weight: 650; cursor: pointer; }
@@ -255,7 +256,7 @@ const L = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, v[lang]]));
     .deck-actions { justify-items: start; }
     .viewer { padding: 8px; border-radius: var(--r-md); }
     .stage { border-radius: calc(var(--r-md) - 4px); }
-    .nav { width: 40px; height: 40px; opacity: 1; background: rgba(255, 255, 255, .7); }
+    .nav { width: 44px; height: 44px; opacity: 1; background: rgba(255, 255, 255, .7); }
     .nav.prev { left: 6px; } .nav.next { right: 6px; }
     .nav:disabled { opacity: 0; }
     .bar { gap: 10px; padding: 10px 4px 2px; }
@@ -265,4 +266,10 @@ const L = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, v[lang]]));
   }
   @media (hover: none) { .viewer.ready .nav:not(:disabled) { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .slide, .nav, .dl { transition: none; } }
+
+  @media (pointer: coarse) {
+    .seek { height: 44px; }
+    .full { height: 44px; }
+    .dl.small { width: 44px; height: 44px; }
+  }
 </style>
